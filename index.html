@@ -196,6 +196,20 @@ footer a{font-weight:600}
       <button id="swap-btn" type="button" class="btn" style="border-radius:999px;padding:.6rem"
               aria-label="Inverti partenza e destinazione">⇅</button>
     </div>
+    <div style="margin-top:.85rem">
+      <p class="field-label" style="margin:0">Percorso</p>
+      <div class="strategy" role="group" aria-label="Scelta percorso: con o senza autostrada">
+        <button id="route-autostrada" type="button" aria-pressed="true">
+          <span class="t">Con autostrada</span>
+          <span class="d">Il percorso più veloce, con pedaggio.</span>
+        </button>
+        <button id="route-senza-autostrada" type="button" aria-pressed="false">
+          <span class="t">Senza autostrada</span>
+          <span class="d">Strade statali e provinciali, niente pedaggio: più tempo,
+            di solito meno consumo.</span>
+        </button>
+      </div>
+    </div>
     <div class="row" style="margin-top:.75rem">
       <div>
         <label class="field-label" for="departure-time">Ora di partenza</label>
@@ -323,7 +337,9 @@ footer a{font-weight:600}
         universali e non live), e prezzi veri, stalli liberi, orari e accesso effettivo vanno
         verificati nell'app Tesla prima di partire. La fascia applicata a ogni sosta è quella
         dell'ora di arrivo stimata, senza traffico.</li>
-      <li>Percorso e tempi di guida da OpenStreetMap (OSRM), senza traffico. Ricerca luoghi
+      <li>Percorso e tempi di guida da OpenStreetMap, senza traffico: OSRM con autostrada,
+        Valhalla evitando autostrade e pedaggi con «Senza autostrada» (se un tratto non ha
+        alternative su strade normali, l'app te lo segnala). Ricerca luoghi
         OpenStreetMap/Nominatim, solo Italia in questa prima versione.</li>
       <li>Minuti di ricarica stimati con una curva prudente ë-C4 X (picco 100 kW, calo sopra il
         60–80%), più i minuti extra per sosta. I kWh stimati includono circa il 5% di perdite di
@@ -332,7 +348,7 @@ footer a{font-weight:600}
         pioggia, velocità e riscaldamento possono cambiarla. Il margine minimo alle soste serve
         proprio a non arrivare scarico.</li>
     </ul>
-    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.0 · 31 dicembre 2026 ·
+    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.1 · 31 dicembre 2026 ·
       file unico da caricare su GitHub Pages come <span class="num">index.html</span></p>
   </footer>
 </main>
@@ -344,7 +360,9 @@ footer a{font-weight:600}
 // - supercharge.info: Supercharger in Italia e flag di accesso ai non-Tesla.
 //   Nessun prezzo e nessuna disponibilità live: prezzi = parametri tuoi,
 //   disponibilità da verificare nell'app Tesla.
-// - OSRM (OpenStreetMap): percorso stradale e tempi senza traffico.
+// - OSRM (OpenStreetMap): percorso con autostrada e tempi senza traffico.
+// - Valhalla (OpenStreetMap): percorso senza autostrada/pedaggi (use_highways=0),
+//   perché il server pubblico OSRM non supporta l'esclusione delle autostrade.
 // - Nominatim (OpenStreetMap): ricerca luoghi, solo Italia.
 
 var CHARGER_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -375,6 +393,7 @@ var DEFAULT_SETTINGS = {
       { fromHour: 23, toHour: 24, memberPrice: 0.38, nonMemberPrice: 0.52 }
     ],
     extraMinutesPerStop: 5,
+    routeMode: "autostrada",
     strategy: "tranquilla",
     includeTeslaOnly: false,
     maxDetourKm: 15
@@ -451,6 +470,7 @@ function normalizeSettings(s) {
   out.params.memberSubscription = !!p.memberSubscription;
   out.params.includeTeslaOnly = !!p.includeTeslaOnly;
   if (p.strategy === "rapida" || p.strategy === "tranquilla") out.params.strategy = p.strategy;
+  out.params.routeMode = p.routeMode === "senza-autostrada" ? "senza-autostrada" : "autostrada";
   out.params.bands = p.bands.slice(0, 6).map(function (b) {
     return {
       fromHour: clamp(Math.round(b.fromHour) || 0, 0, 23),
@@ -627,6 +647,65 @@ function osrmRoute(points) {
   });
 }
 
+// --- Percorso senza autostrada (Valhalla, OpenStreetMap) --------------------
+// use_highways/use_tolls a 0 = evita autostrade e pedaggi; se un tratto non ha
+// alternative su strade normali Valhalla lo usa comunque e lo dichiara in
+// summary.has_highway/has_toll, così possiamo avvisare invece di fingere.
+function decodePolyline6(str) {
+  var points = [], index = 0, lat = 0, lng = 0;
+  while (index < str.length) {
+    var result = 0, shift = 0, byte;
+    do { byte = str.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; }
+    while (byte >= 0x20);
+    lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+    result = 0; shift = 0;
+    do { byte = str.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; }
+    while (byte >= 0x20);
+    lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+    points.push([lng / 1e6, lat / 1e6]);
+  }
+  return points;
+}
+function valhallaRoute(points) {
+  var payload = {
+    locations: points.map(function (p) { return { lat: p.lat, lon: p.lng }; }),
+    costing: "auto",
+    costing_options: { auto: { use_highways: 0, use_tolls: 0 } },
+    units: "km", language: "it-IT"
+  };
+  var url = "https://valhalla1.openstreetmap.de/route?json=" +
+    encodeURIComponent(JSON.stringify(payload));
+  return fetchJson(url, 45000).then(function (data) {
+    var trip = data && data.trip;
+    if (!trip || !Array.isArray(trip.legs) || trip.legs.length === 0 || !trip.summary) {
+      throw new Error("risposta non riconosciuta");
+    }
+    var geometry = [];
+    var legs = trip.legs.map(function (leg) {
+      var shape = decodePolyline6(leg.shape || "");
+      shape.forEach(function (pt, i) {
+        if (geometry.length > 0 && i === 0) return; // punto di giunzione tra tratte
+        geometry.push(pt);
+      });
+      var s = leg.summary || {};
+      return { km: s.length || 0, minutes: (s.time || 0) / 60,
+               hasHighway: !!s.has_highway, hasToll: !!s.has_toll };
+    });
+    return { totalKm: trip.summary.length || 0,
+             totalMinutes: (trip.summary.time || 0) / 60,
+             legs: legs, geometry: geometry,
+             hasHighway: !!trip.summary.has_highway,
+             hasToll: !!trip.summary.has_toll };
+  }).catch(function () {
+    throw new Error("Percorso senza autostrada non trovato o servizio di percorso " +
+      "non raggiungibile. Controlla la connessione e riprova, oppure scegli " +
+      "«Con autostrada».");
+  });
+}
+function roadRoute(points, routeMode) {
+  return routeMode === "senza-autostrada" ? valhallaRoute(points) : osrmRoute(points);
+}
+
 // --- Modello di ricarica: curva prudente ë-C4 X (picco 100 kW) -------------
 var CURVE = [[0,55],[10,85],[20,100],[35,95],[50,80],[65,60],[80,42],[90,28],[100,16]];
 function powerAtSoc(soc, stationKw) {
@@ -719,7 +798,7 @@ async function planTrip(input) {
   }
   var loaded = await loadChargers(false);
   var chargers = loaded.chargers, meta = loaded.meta;
-  var baseRoute = await osrmRoute([origin, destination]);
+  var baseRoute = await roadRoute([origin, destination], params.routeMode);
   var geometry = baseRoute.geometry;
   if (geometry.length < 2) throw new Error("Percorso stradale non trovato tra partenza e destinazione.");
 
@@ -863,7 +942,7 @@ async function planTrip(input) {
   // dove la strada vera rompe il minimo, togli quelle diventate inutili.
   var computed = null;
   for (var repair = 0; repair < 4; repair++) {
-    var route = await osrmRoute([origin].concat(stopsSeq, [destination]));
+    var route = await roadRoute([origin].concat(stopsSeq, [destination]), params.routeMode);
     computed = computeChain(route, false);
 
     var pruned = false;
@@ -914,7 +993,7 @@ async function planTrip(input) {
     });
     stopsSeq.splice(badLeg, 0, pick);
     if (repair === 3) {
-      var route2 = await osrmRoute([origin].concat(stopsSeq, [destination]));
+      var route2 = await roadRoute([origin].concat(stopsSeq, [destination]), params.routeMode);
       computed = computeChain(route2, false);
     }
   }
@@ -940,6 +1019,17 @@ async function planTrip(input) {
         ": controlla nell'app Tesla che sia aperto anche ai veicoli CCS non Tesla.");
     }
   });
+
+  if (params.routeMode === "senza-autostrada") {
+    if (baseRoute.hasHighway || computed.route.hasHighway) {
+      warnings.push("Il percorso calcolato include comunque un tratto di autostrada, " +
+        "probabilmente per raggiungere una sosta o perché manca un'alternativa su " +
+        "strade normali. Controlla la mappa prima di partire.");
+    } else if (baseRoute.hasToll || computed.route.hasToll) {
+      warnings.push("Il percorso evita l'autostrada ma include un tratto a pedaggio " +
+        "(per esempio un traforo).");
+    }
+  }
 
   var legs = [], socCursor = params.startSoc;
   var legLabels = [origin.label]
@@ -1024,7 +1114,7 @@ async function planTrip(input) {
   var extraMinutes = stopsSeq.length * params.extraMinutesPerStop;
 
   return {
-    origin: origin, destination: destination,
+    origin: origin, destination: destination, routeMode: params.routeMode,
     totalKm: r1(computed.route.totalKm),
     driveMinutes: Math.round(driveMinutes),
     chargeMinutes: Math.round(totalChargeMinutes),
@@ -1060,7 +1150,8 @@ function googleMapsRouteUrl(p) {
   var waypoints = p.stops.map(function (s) { return s.lat + "," + s.lng; }).join("%7C");
   return "https://www.google.com/maps/dir/?api=1&origin=" + p.origin.lat + "," + p.origin.lng +
     "&destination=" + p.destination.lat + "," + p.destination.lng +
-    (waypoints ? "&waypoints=" + waypoints : "") + "&travelmode=driving";
+    (waypoints ? "&waypoints=" + waypoints : "") + "&travelmode=driving" +
+    (p.routeMode === "senza-autostrada" ? "&avoid=highways%7Ctolls" : "");
 }
 function googleMapsSearchUrl(s) {
   var query = encodeURIComponent("Tesla Supercharger " + s.name + ", " + s.street + ", " + s.city);
@@ -1070,7 +1161,10 @@ function googleMapsSearchUrl(s) {
 function itineraryText(p, params) {
   var lines = [
     "Viaggio ë-C4 X: " + p.origin.label + " → " + p.destination.label,
-    fmtKm(p.totalKm) + " · guida " + fmtDuration(p.driveMinutes) + " · soste " +
+    (p.routeMode === "senza-autostrada"
+      ? "Percorso senza autostrada, niente pedaggio"
+      : "Percorso con autostrada") + " · " +
+      fmtKm(p.totalKm) + " · guida " + fmtDuration(p.driveMinutes) + " · soste " +
       fmtDuration(p.chargeMinutes + p.extraMinutes) + " · totale " + fmtDuration(p.totalMinutes),
     "Consumo impostato " + fmt(params.consumptionKwh100, 1) +
       " kWh/100 km · partenza " + p.departureClock + ", arrivo stimato " + p.arrivalClock,
@@ -1147,7 +1241,10 @@ function renderSummary() {
       "</strong> di batteria, partendo alle " + esc(plan.departureClock) + " al " +
       fmtSoc(params.startSoc) + " e consumando " + fmt(params.consumptionKwh100, 1) +
       ' kWh/100 km. Arrivo stimato alle <strong class="num">' + esc(plan.arrivalClock) +
-      "</strong> (senza traffico).</p>";
+      "</strong> (senza traffico). " +
+      (plan.routeMode === "senza-autostrada"
+        ? "Percorso <strong>senza autostrada</strong>, niente pedaggio."
+        : "Percorso <strong>con autostrada</strong>.") + "</p>";
 
   if (plan.stops.length === 0) { cmp.innerHTML = ""; return; }
   var verdict;
@@ -1469,6 +1566,8 @@ function renderSavedTrips() {
           'text-overflow:ellipsis">' + esc(trip.name) + "</span>" +
         '<span class="small" style="display:block;color:var(--dim)">' +
           esc(trip.settings.origin.label) + " → " + esc(trip.settings.destination.label) +
+          (trip.settings.params && trip.settings.params.routeMode === "senza-autostrada"
+            ? " · senza autostrada" : " · con autostrada") +
           " · salvato il " + fmtDateTime(trip.createdAt) + "</span></button>" +
       '<button type="button" class="icon-btn" data-delete-trip="' + i +
         '" aria-label="Elimina il viaggio ' + esc(trip.name) + '">🗑</button>' +
@@ -1681,6 +1780,10 @@ function syncDerivedLabels() {
     settings.params.strategy === "tranquilla" ? "true" : "false");
   $("strategy-rapida").setAttribute("aria-pressed",
     settings.params.strategy === "rapida" ? "true" : "false");
+  $("route-autostrada").setAttribute("aria-pressed",
+    settings.params.routeMode === "senza-autostrada" ? "false" : "true");
+  $("route-senza-autostrada").setAttribute("aria-pressed",
+    settings.params.routeMode === "senza-autostrada" ? "true" : "false");
 }
 
 // --- Campi parametri -----------------------------------------------------------
@@ -1896,6 +1999,16 @@ function wireControls() {
   });
   $("include-tesla-only").addEventListener("change", function (e) {
     updateParams({ includeTeslaOnly: e.target.checked });
+  });
+  $("route-autostrada").addEventListener("click", function () {
+    if (settings.params.routeMode !== "autostrada") {
+      updateParams({ routeMode: "autostrada" });
+    }
+  });
+  $("route-senza-autostrada").addEventListener("click", function () {
+    if (settings.params.routeMode !== "senza-autostrada") {
+      updateParams({ routeMode: "senza-autostrada" });
+    }
   });
   $("strategy-tranquilla").addEventListener("click", function () {
     updateParams({ strategy: "tranquilla" });
