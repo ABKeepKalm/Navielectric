@@ -181,14 +181,14 @@ footer a{font-weight:600}
         <div class="place-wrap">
           <label class="field-label" for="origin-input">Partenza</label>
           <input id="origin-input" class="text-input" type="text" autocomplete="off"
-                 placeholder="Cerca una località in Italia…" aria-label="Partenza">
+                 placeholder="Cerca una località in Europa…" aria-label="Partenza">
           <div id="origin-suggestions"></div>
           <p id="origin-dirty" class="dirty-note" hidden></p>
         </div>
         <div class="place-wrap">
           <label class="field-label" for="destination-input">Destinazione</label>
           <input id="destination-input" class="text-input" type="text" autocomplete="off"
-                 placeholder="Cerca una località in Italia…" aria-label="Destinazione">
+                 placeholder="Cerca una località in Europa…" aria-label="Destinazione">
           <div id="destination-suggestions"></div>
           <p id="destination-dirty" class="dirty-note" hidden></p>
         </div>
@@ -261,7 +261,8 @@ footer a{font-weight:600}
       <p style="margin:0;font-size:.8rem;font-weight:700;color:var(--dim)">
         Prezzi Supercharger per fascia oraria (€/kWh)</p>
       <p class="muted small" style="margin:.2rem 0 0">Valori di esempio riferiti per una stazione
-        lungo il percorso, modificabili: non sono prezzi universali né in tempo reale. Ogni sosta
+        lungo il percorso, modificabili: non sono prezzi universali né in tempo reale, e cambiano
+        da paese a paese (fuori dall'area euro, converti la tariffa locale in euro). Ogni sosta
         usa la fascia dell'ora di arrivo stimata; verifica i prezzi veri nell'app Tesla.</p>
       <div class="bands-head num"><span>Dalle</span><span>Alle</span><span>Membro</span><span>Non membro</span><span></span></div>
       <div id="bands"></div>
@@ -340,7 +341,7 @@ footer a{font-weight:600}
       <li>Percorso e tempi di guida da OpenStreetMap, senza traffico: OSRM con autostrada,
         Valhalla evitando autostrade e pedaggi con «Senza autostrada» (se un tratto non ha
         alternative su strade normali, l'app te lo segnala). Ricerca luoghi
-        OpenStreetMap/Nominatim, solo Italia in questa prima versione.</li>
+        OpenStreetMap/Nominatim, in tutta Europa.</li>
       <li>Minuti di ricarica stimati con una curva prudente ë-C4 X (picco 100 kW, calo sopra il
         60–80%), più i minuti extra per sosta. I kWh stimati includono circa il 5% di perdite di
         ricarica rispetto all'energia che entra in batteria.</li>
@@ -348,7 +349,7 @@ footer a{font-weight:600}
         pioggia, velocità e riscaldamento possono cambiarla. Il margine minimo alle soste serve
         proprio a non arrivare scarico.</li>
     </ul>
-    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.1 · 31 dicembre 2026 ·
+    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.2 · 31 dicembre 2026 ·
       file unico da caricare su GitHub Pages come <span class="num">index.html</span></p>
   </footer>
 </main>
@@ -357,20 +358,20 @@ footer a{font-weight:600}
 "use strict";
 // Pianificatore Supercharger ë-C4 X — versione standalone (file unico).
 // Fonti pubbliche, senza chiavi, lette dal browser:
-// - supercharge.info: Supercharger in Italia e flag di accesso ai non-Tesla.
+// - supercharge.info: Supercharger in tutta Europa e flag di accesso ai non-Tesla.
 //   Nessun prezzo e nessuna disponibilità live: prezzi = parametri tuoi,
 //   disponibilità da verificare nell'app Tesla.
 // - OSRM (OpenStreetMap): percorso con autostrada e tempi senza traffico.
 // - Valhalla (OpenStreetMap): percorso senza autostrada/pedaggi (use_highways=0),
 //   perché il server pubblico OSRM non supporta l'esclusione delle autostrade.
-// - Nominatim (OpenStreetMap): ricerca luoghi, solo Italia.
+// - Nominatim (OpenStreetMap): ricerca luoghi in tutta Europa.
 
 var CHARGER_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 var CHARGING_LOSS_FACTOR = 1.05; // kWh fatturati vs kWh in batteria (perdite DC)
 var CAR_MAX_DC_KW = 100;         // picco DC ë-C4 X
 var LS_SETTINGS = "scx_settings_v1";
 var LS_TRIPS = "scx_trips_v1";
-var LS_CHARGERS = "scx_chargers_v1";
+var LS_CHARGERS = "scx_chargers_v2"; // v2 = tutta Europa (la v1 era solo Italia)
 
 var DEFAULT_SETTINGS = {
   origin: { label: "Occhiobello", detail: "Occhiobello, Rovigo, Veneto, 45030, Italia",
@@ -493,6 +494,7 @@ var openAlternatives = {};
 var showCorridor = false;
 var showAll = false;
 var allFilter = "";
+var allCountry = ""; // paese scelto nell'elenco completo ("" = tutti)
 var chargerCache = loadJson(LS_CHARGERS); // {fetchedAt, chargers} oppure null
 var chargerMeta = null;
 
@@ -528,9 +530,41 @@ var REGION_IT = {
   "Basilicata": "Basilicata", "Friuli-Venezia Giulia": "Friuli-Venezia Giulia",
   "Trentino-Alto Adige": "Trentino-Alto Adige", "Valle d'Aosta": "Valle d'Aosta"
 };
-function cleanChargerName(raw) {
-  return raw.replace(/^\[[^\]]+\]\s*/, "").replace(/,\s*Italy\b/g, "")
-            .replace(/\bFlorence\b/g, "Firenze").trim();
+// Paesi europei presenti (o futuri) nell'elenco supercharge.info, con il nome
+// italiano da mostrare. Chi non è in questa lista (es. Marocco, che
+// supercharge.info raggruppa con l'Europa) resta fuori.
+var COUNTRY_IT = {
+  "Albania": "Albania", "Andorra": "Andorra", "Austria": "Austria",
+  "Belarus": "Bielorussia", "Belgium": "Belgio",
+  "Bosnia and Herzegovina": "Bosnia ed Erzegovina", "Bulgaria": "Bulgaria",
+  "Croatia": "Croazia", "Cyprus": "Cipro", "Czech Republic": "Cechia",
+  "Denmark": "Danimarca", "Estonia": "Estonia", "Finland": "Finlandia",
+  "France": "Francia", "Germany": "Germania", "Greece": "Grecia",
+  "Hungary": "Ungheria", "Iceland": "Islanda", "Ireland": "Irlanda",
+  "Italy": "Italia", "Kosovo": "Kosovo", "Latvia": "Lettonia",
+  "Liechtenstein": "Liechtenstein", "Lithuania": "Lituania",
+  "Luxembourg": "Lussemburgo", "Malta": "Malta", "Moldova": "Moldavia",
+  "Monaco": "Monaco", "Montenegro": "Montenegro", "Netherlands": "Paesi Bassi",
+  "North Macedonia": "Macedonia del Nord", "Norway": "Norvegia",
+  "Poland": "Polonia", "Portugal": "Portogallo", "Romania": "Romania",
+  "San Marino": "San Marino", "Serbia": "Serbia", "Slovakia": "Slovacchia",
+  "Slovenia": "Slovenia", "Spain": "Spagna", "Sweden": "Svezia",
+  "Switzerland": "Svizzera", "Turkey": "Turchia", "Ukraine": "Ucraina",
+  "United Kingdom": "Regno Unito", "Vatican City": "Città del Vaticano"
+};
+function cleanChargerName(raw, countryEn) {
+  // "Avrillé, France" / "Hamburg, Germany - Bramfeld" / "Heartlands, UK":
+  // il paese lo mostriamo a parte, nel nome resta solo la località.
+  var out = raw.replace(/^\[[^\]]+\]\s*/, "");
+  [countryEn, "UK", "Türkiye"].forEach(function (tag) {
+    if (tag) out = out.split(", " + tag).join("");
+  });
+  return out.replace(/\bFlorence\b/g, "Firenze").replace(/\s+/g, " ").trim();
+}
+function chargerAddress(c) {
+  return c.street + ", " + c.city +
+    (c.region ? " (" + c.region + ")" : "") +
+    (c.country ? " · " + c.country : "");
 }
 function parseChargers(payload) {
   if (!Array.isArray(payload)) throw new Error("Formato dati Supercharger non riconosciuto");
@@ -538,7 +572,7 @@ function parseChargers(payload) {
   payload.forEach(function (s) {
     if (!s || typeof s !== "object") return;
     var address = s.address || {};
-    if (address.country !== "Italy" || s.status !== "OPEN") return;
+    if (!COUNTRY_IT[address.country] || s.status !== "OPEN") return;
     var gps = s.gps || {};
     var lat = gps.latitude, lng = gps.longitude;
     if (!isFinite(lat) || !isFinite(lng)) return;
@@ -546,24 +580,31 @@ function parseChargers(payload) {
     out.push({
       id: (typeof s.locationId === "string" && s.locationId) ? s.locationId
           : "sc-" + (s.id != null ? s.id : out.length),
-      name: cleanChargerName(typeof s.name === "string" ? s.name : (cityRaw || "Supercharger")),
+      name: cleanChargerName(typeof s.name === "string" ? s.name : (cityRaw || "Supercharger"),
+                             address.country),
       street: (typeof address.street === "string" && address.street)
               ? address.street : "Indirizzo non indicato",
       city: cityRaw === "Florence" ? "Firenze" : cityRaw,
       region: REGION_IT[address.state] || (typeof address.state === "string" ? address.state : ""),
+      country: COUNTRY_IT[address.country],
+      countryEn: address.country,
       lat: lat, lng: lng,
       stalls: (typeof s.stallCount === "number" && s.stallCount > 0) ? s.stallCount : null,
       powerKw: (typeof s.powerKilowatt === "number" && s.powerKilowatt > 0) ? s.powerKilowatt : null,
       access: s.otherEVs === true ? "open" : (s.otherEVs === false ? "tesla_only" : "unverified")
     });
   });
-  if (out.length < 50) throw new Error("Elenco Supercharger Italia troppo corto, dato non affidabile");
+  if (out.length < 500) throw new Error("Elenco Supercharger Europa troppo corto, dato non affidabile");
   return out;
 }
 function makeMeta(chargers, fetchedAt, refreshError) {
   return {
     fetchedAt: fetchedAt || null,
     totalOpen: chargers.length,
+    countries: Object.keys(chargers.reduce(function (seen, c) {
+      if (c.country) seen[c.country] = true;
+      return seen;
+    }, {})).length,
     openNonTesla: chargers.filter(function (c) { return c.access === "open"; }).length,
     teslaOnly: chargers.filter(function (c) { return c.access === "tesla_only"; }).length,
     unverified: chargers.filter(function (c) { return c.access === "unverified"; }).length,
@@ -598,10 +639,14 @@ function loadChargers(force) {
     });
 }
 
-// --- Ricerca luoghi (Nominatim, solo Italia) --------------------------------
+// --- Ricerca luoghi (Nominatim, tutta Europa) -------------------------------
+var EUROPE_COUNTRY_CODES =
+  "ad,al,at,ba,be,bg,by,ch,cy,cz,de,dk,ee,es,fi,fo,fr,gb,gi,gr,hr,hu,ie,is," +
+  "it,li,lt,lu,lv,mc,md,me,mk,mt,nl,no,pl,pt,ro,rs,se,si,sk,sm,tr,ua,va";
 function searchPlaces(query) {
   var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8" +
-    "&countrycodes=it&accept-language=it&q=" + encodeURIComponent(query.trim());
+    "&countrycodes=" + EUROPE_COUNTRY_CODES +
+    "&accept-language=it&q=" + encodeURIComponent(query.trim());
   return fetchJson(url, 12000).then(function (payload) {
     if (!Array.isArray(payload)) throw new Error("Risposta di ricerca luoghi non riconosciuta");
     var seen = {}, out = [];
@@ -811,7 +856,21 @@ async function planTrip(input) {
   var scale = polyKm > 0 ? baseRoute.totalKm / polyKm : 1;
   var totalKm = baseRoute.totalKm;
 
-  var allCandidates = chargers.map(function (c) {
+  var latPad = (params.maxDetourKm * 1.3 + 2) / 110.57;
+  var midLat = (origin.lat + destination.lat) / 2;
+  var lngPad = (params.maxDetourKm * 1.3 + 2) /
+    Math.max(20, 111.32 * Math.cos(midLat * Math.PI / 180));
+  var minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+  geometry.forEach(function (pt) {
+    if (pt[1] < minLat) minLat = pt[1];
+    if (pt[1] > maxLat) maxLat = pt[1];
+    if (pt[0] < minLng) minLng = pt[0];
+    if (pt[0] > maxLng) maxLng = pt[0];
+  });
+  var allCandidates = chargers.filter(function (c) {
+      return c.lat >= minLat - latPad && c.lat <= maxLat + latPad &&
+             c.lng >= minLng - lngPad && c.lng <= maxLng + lngPad;
+    }).map(function (c) {
       var proj = projectOnRoute(geometry, cumulative, c.lat, c.lng);
       var copy = clone(c);
       copy.alongKm = proj.alongKm * scale;
@@ -1154,7 +1213,8 @@ function googleMapsRouteUrl(p) {
     (p.routeMode === "senza-autostrada" ? "&avoid=highways%7Ctolls" : "");
 }
 function googleMapsSearchUrl(s) {
-  var query = encodeURIComponent("Tesla Supercharger " + s.name + ", " + s.street + ", " + s.city);
+  var query = encodeURIComponent("Tesla Supercharger " + s.name + ", " + s.street + ", " +
+    s.city + (s.countryEn ? ", " + s.countryEn : ""));
   return "https://www.google.com/maps/search/?api=1&query=" + query +
     "&center=" + s.lat + "," + s.lng;
 }
@@ -1181,7 +1241,7 @@ function itineraryText(p, params) {
     var stop = p.stops[i];
     if (stop) {
       lines.push("  Sosta " + (i + 1) + " (arrivo circa " + stop.arrivalClock + ", fascia " +
-        stop.bandLabel + "): Supercharger " + stop.name + ", " + stop.street + ", " + stop.city +
+        stop.bandLabel + "): Supercharger " + stop.name + ", " + chargerAddress(stop) +
         " (" + ACCESS_LABEL[stop.access].toLowerCase() + ") — carica " + fmtSoc(stop.arrivalSoc) +
         " → " + fmtSoc(stop.departureSoc) + ", circa " + stop.chargeMinutes + " min, " +
         fmt(stop.kwh, 1) + " kWh, non membro " + fmtEur(stop.nonMemberCost) +
@@ -1319,7 +1379,7 @@ function stopCard(stop, i) {
         : fmt(Math.abs(alt.alongDiffKm), 1) + " km prima";
       return "<li><div style=\"display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start\">" +
         '<div style="min-width:0"><div class="a-name">' + esc(alt.name) + "</div>" +
-        '<div class="a-addr">' + esc(alt.street) + ", " + esc(alt.city) + "</div>" +
+        '<div class="a-addr">' + esc(chargerAddress(alt)) + "</div>" +
         '<div class="a-meta num">' + diff + " · deviazione circa " + fmt(alt.detourKm, 1) + " km" +
           (alt.stalls !== null ? " · " + alt.stalls + " stalli" : "") +
           (alt.powerKw !== null ? " · " + alt.powerKw + " kW" : "") + "</div></div>" +
@@ -1342,8 +1402,7 @@ function stopCard(stop, i) {
       "<span><span class=\"stop-kicker\">Sosta " + (i + 1) + " · km " + fmt(stop.alongKm) +
         " del percorso" + (stop.forced ? " · scelta da te" : "") + "</span>" +
         '<span class="stop-name">Supercharger ' + esc(stop.name) + "</span>" +
-        '<span class="stop-addr">' + esc(stop.street) + ", " + esc(stop.city) +
-          (stop.region ? " (" + esc(stop.region) + ")" : "") + "</span></span>" +
+        '<span class="stop-addr">' + esc(chargerAddress(stop)) + "</span></span>" +
       '<span class="stop-time num">' +
         fmtDuration(stop.chargeMinutes + stop.extraMinutes) + "</span></span></button>" +
     '<div class="badges">' + badges + "</div>" +
@@ -1446,7 +1505,7 @@ function renderCorridor() {
           (isStop ? '<span class="small" style="margin-left:.5rem;color:var(--ok);font-weight:700">' +
             "✓ sosta pianificata</span>" : "") + "</div>" +
           '<div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
-            esc(c.street) + ", " + esc(c.city) + "</div>" +
+            esc(chargerAddress(c)) + "</div>" +
           '<div class="num small" style="color:var(--dim);margin-top:.15rem">km ' +
             fmt(c.alongKm) + " del percorso · deviazione circa " + fmt(c.detourKm, 1) + " km" +
             (c.stalls !== null ? " · " + c.stalls + " stalli" : "") +
@@ -1474,16 +1533,33 @@ function renderCorridor() {
 function renderAllChargers() {
   var box = $("all-chargers");
   var meta = chargerMeta;
-  var html = '<section aria-label="Tutti i Supercharger in Italia">' +
+  var html = '<section aria-label="Tutti i Supercharger in Europa">' +
     '<button type="button" class="toggle-head" id="all-toggle" aria-expanded="' + showAll +
-      '"><span>Tutti i Supercharger in Italia' +
+      '"><span>Tutti i Supercharger in Europa' +
       (meta && meta.totalOpen > 0 ? " (" + meta.totalOpen + ")" : "") +
       '</span><span aria-hidden="true">' + (showAll ? "−" : "+") + "</span></button>";
   if (showAll) {
+    var byCountry = {};
+    ((chargerCache && chargerCache.chargers) || []).forEach(function (c) {
+      if (c.country) byCountry[c.country] = (byCountry[c.country] || 0) + 1;
+    });
+    var countryNames = Object.keys(byCountry).sort(function (a, b) {
+      return a.localeCompare(b, "it");
+    });
     html += '<div class="card" style="margin-top:.5rem">' +
+      '<div style="display:flex;gap:.5rem;flex-wrap:wrap">' +
       '<input id="all-filter" class="text-input" type="text" ' +
-        'placeholder="Filtra per nome o città…" aria-label="Filtra i Supercharger per nome o città" ' +
-        'value="' + esc(allFilter) + '" style="font-weight:400">';
+        'placeholder="Filtra per nome, città o paese…" ' +
+        'aria-label="Filtra i Supercharger per nome, città o paese" ' +
+        'value="' + esc(allFilter) + '" style="flex:2 1 12rem;min-width:0;font-weight:400">' +
+      '<select id="all-country" class="text-input" aria-label="Paese" ' +
+        'style="flex:1 1 10rem;min-width:0;font-weight:400">' +
+        '<option value="">Tutti i paesi</option>' +
+        countryNames.map(function (name) {
+          return '<option value="' + esc(name) + '"' +
+            (allCountry === name ? " selected" : "") + ">" + esc(name) +
+            " (" + byCountry[name] + ")</option>";
+        }).join("") + "</select></div>";
     var chargers = (chargerCache && chargerCache.chargers) || [];
     if (chargers.length === 0) {
       html += '<p class="muted" style="margin:.75rem 0 0">Elenco non ancora scaricato: ' +
@@ -1492,15 +1568,27 @@ function renderAllChargers() {
       var q = allFilter.trim().toLowerCase();
       var filtered = chargers
         .filter(function (c) {
+          if (allCountry && c.country !== allCountry) return false;
           return !q || c.name.toLowerCase().indexOf(q) >= 0 ||
             c.city.toLowerCase().indexOf(q) >= 0 ||
-            c.region.toLowerCase().indexOf(q) >= 0;
+            c.region.toLowerCase().indexOf(q) >= 0 ||
+            (c.country || "").toLowerCase().indexOf(q) >= 0 ||
+            (c.countryEn || "").toLowerCase().indexOf(q) >= 0;
         })
-        .sort(function (a, b) { return a.name.localeCompare(b.name, "it"); });
-      html += '<ul class="plain-list scroll-list">' + filtered.map(function (c) {
+        .sort(function (a, b) {
+          return (a.country || "").localeCompare(b.country || "", "it") ||
+            a.name.localeCompare(b.name, "it");
+        });
+      var shown = filtered.slice(0, 200);
+      html += '<p class="muted small" style="margin:.6rem 0 0">' + filtered.length +
+        (filtered.length === 1 ? " stazione" : " stazioni") +
+        (filtered.length > shown.length
+          ? ": mostro le prime " + shown.length +
+            ", filtra per nome, città o paese per restringere."
+          : ".") + "</p>";
+      html += '<ul class="plain-list scroll-list">' + shown.map(function (c) {
         return '<li class="in-card"><div style="font-weight:700">' + esc(c.name) + "</div>" +
-          '<div class="muted">' + esc(c.street) + ", " + esc(c.city) +
-            (c.region ? " (" + esc(c.region) + ")" : "") + "</div>" +
+          '<div class="muted">' + esc(chargerAddress(c)) + "</div>" +
           '<div class="num small" style="color:var(--dim);margin-top:.15rem">' +
             (c.stalls !== null ? c.stalls + " stalli" : "stalli non indicati") +
             (c.powerKw !== null ? " · fino a " + c.powerKw + " kW" : "") + "</div>" +
@@ -1522,6 +1610,13 @@ function renderAllChargers() {
         .catch(function (err) { showNotice(err.message); });
     }
   });
+  var countrySelect = $("all-country");
+  if (countrySelect) {
+    countrySelect.addEventListener("change", function () {
+      allCountry = countrySelect.value;
+      renderAllChargers();
+    });
+  }
   var filter = $("all-filter");
   if (filter) {
     filter.addEventListener("input", function () {
@@ -1538,7 +1633,8 @@ function renderMeta() {
   var meta = chargerMeta;
   var extra = "";
   if (meta && meta.totalOpen > 0) {
-    extra = ": " + meta.totalOpen + " stazioni aperte in Italia, " + meta.openNonTesla +
+    extra = ": " + meta.totalOpen + " stazioni aperte in Europa (" + meta.countries +
+      " paesi), " + meta.openNonTesla +
       " aperte ai non-Tesla, " + meta.teslaOnly + " riservate Tesla, " + meta.unverified +
       " da verificare. Ultimo aggiornamento: " + fmtDateTime(meta.fetchedAt) + ".";
   } else {
@@ -1917,7 +2013,7 @@ function wirePlaceInput(which) {
       searchPlaces(query).then(function (places) {
         if (mySeq !== seq || !open) return;
         if (places.length === 0) {
-          showSuggestions(null, "Nessun luogo trovato in Italia. Prova con il nome del comune.");
+          showSuggestions(null, "Nessun luogo trovato in Europa. Prova con il nome del comune, magari con il paese (es. Antibes, Francia).");
         } else {
           showSuggestions(places);
         }
@@ -2041,7 +2137,8 @@ function wireControls() {
         showNotice(loaded.meta.refreshError);
       } else {
         showNotice("Elenco Supercharger aggiornato: " + loaded.meta.totalOpen +
-          " stazioni aperte in Italia, " + loaded.meta.openNonTesla + " aperte ai non-Tesla.");
+          " stazioni aperte in Europa (" + loaded.meta.countries + " paesi), " +
+          loaded.meta.openNonTesla + " aperte ai non-Tesla.");
         schedulePlan(true);
       }
     } catch (err) {
