@@ -710,6 +710,11 @@ footer a{font-weight:600}
         anche soste su un corridoio alternativo più largo (per esempio via A7/Serravalle
         invece della A26) e preferisce il piano fattibile anche se più lungo,
         segnalandolo negli avvisi.</li>
+      <li>Le tre ipotesi usano sempre lo stesso percorso scelto (con o senza
+        autostrada). Se in un'ipotesi non si trovano soste utilizzabili, l'app
+        non presenta un arrivo sotto lo 0% come piano: reinserisce le soste
+        rimosse o usa stazioni con accesso da verificare, sempre con avviso
+        esplicito, oppure dichiara l'ipotesi non fattibile.</li>
       <li>Sosta sonno facoltativa e disattivata di default: vicino a una sosta ricarica scelta
         dal criterio (ore di guida o orario) o forzata da te, con ricarica nessuna/AC/DC senza
         doppi conteggi e senza superare minimo/massimo batteria scelti. Sposta orari, fasce
@@ -720,7 +725,7 @@ footer a{font-weight:600}
         pioggia, velocità e riscaldamento possono cambiarla. Il margine minimo alle soste serve
         proprio a non arrivare scarico.</li>
     </ul>
-    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.6 · 1 gennaio 2027 ·
+    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.7 · 1 gennaio 2027 ·
       file unico da caricare su GitHub Pages come <span class="num">index.html</span></p>
   </footer>
 </main>
@@ -1406,14 +1411,42 @@ function makeMeta(chargers, fetchedAt, refreshError) {
     teslaOnly: chargers.filter(function (c) { return c.access === "tesla_only"; }).length,
     unverified: chargers.filter(function (c) { return c.access === "unverified"; }).length,
     stale: !fetchedAt || (Date.now() - fetchedAt > CHARGER_MAX_AGE_MS),
+    accessSuspect: accessDataSuspect(chargers),
     refreshError: refreshError || null
   };
 }
+// Una cache salvata da una versione precedente (o corrotta) può avere campi
+// mancanti o diversi: senza source/access le soste Tesla venivano scartate o
+// prezzate come pubbliche e il piano restava senza soste con SoC negativo.
+// Se lo schema non è quello atteso, la cache si butta e si riscarica.
+function validChargerList(list) {
+  if (!Array.isArray(list) || list.length < 500) return false;
+  var ok = 0;
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    if (c && c.source === "tesla" && isFinite(c.lat) && isFinite(c.lng) &&
+        typeof c.id === "string" && c.id &&
+        (c.access === "open" || c.access === "tesla_only" ||
+         c.access === "unverified")) ok++;
+  }
+  return ok >= list.length * 0.95;
+}
+function accessDataSuspect(chargers) {
+  // In Europa la grande maggioranza dei Supercharger è aperta ai non-Tesla:
+  // se quasi nessuno risulta "open", il flag di accesso è probabilmente
+  // mancante nei dati, non è la realtà. Va riscaricato e, se resta così,
+  // il pianificatore usa le soste con avviso esplicito invece di restare
+  // senza soste.
+  if (!chargers || chargers.length === 0) return true;
+  var open = chargers.filter(function (c) { return c.access === "open"; }).length;
+  return open < Math.max(10, chargers.length * 0.02);
+}
 function loadChargers(force) {
-  var cached = (chargerCache && Array.isArray(chargerCache.chargers) &&
-                chargerCache.chargers.length > 0) ? chargerCache : null;
+  var cached = (chargerCache && validChargerList(chargerCache.chargers))
+    ? chargerCache : null;
+  if (chargerCache && !cached) chargerCache = null; // schema vecchio/corrotto
   var fresh = cached && (Date.now() - cached.fetchedAt <= CHARGER_MAX_AGE_MS);
-  if (cached && fresh && !force) {
+  if (cached && fresh && !force && !accessDataSuspect(cached.chargers)) {
     chargerMeta = makeMeta(cached.chargers, cached.fetchedAt, null);
     return Promise.resolve({ chargers: cached.chargers, meta: chargerMeta });
   }
@@ -1560,7 +1593,8 @@ function fetchOverpass(query) {
     return fetch(endpoints[i], {
       method: "POST",
       signal: controller.signal,
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      headers: { "Content-Type": "application/x-www-form-urlencoded",
+                 "Accept": "application/json" },
       body: "data=" + encodeURIComponent(query)
     }).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1605,7 +1639,13 @@ function loadPublicChargers(points, radiusKm) {
   }
   var cached = loadJson(LS_PUBLIC);
   var cachedUsable = cached && cached.key === key &&
-    Array.isArray(cached.chargers) && cached.chargers.length > 0;
+    Array.isArray(cached.chargers) && cached.chargers.length > 0 &&
+    cached.chargers.every(function (c) {
+      return c && c.source === "osm" && isFinite(c.lat) && isFinite(c.lng) &&
+        typeof c.id === "string" && c.id &&
+        (c.access === "open" || c.access === "unverified" ||
+         c.access === "customers");
+    });
   if (cachedUsable && Date.now() - cached.fetchedAt <= PUBLIC_CACHE_MAX_AGE_MS) {
     var meta0 = publicMeta(cached.chargers, cached.fetchedAt, null);
     publicMemCache = { key: key, chargers: cached.chargers, meta: meta0 };
@@ -2342,7 +2382,8 @@ function simplifyGeometry(geometry, maxPoints) {
 // allargato se questo tentativo non rispetta il margine di batteria: così una
 // sosta su un percorso alternativo (es. Serravalle Scrivia via A7 invece della
 // A26) entra nel piano invece di dichiarare la tratta infattibile.
-async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc) {
+async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
+  opts = opts || {};
   var origin = input.origin, destination = input.destination, params = input.params;
   // Con AC a destinazione l'arrivo pianificato può scendere fino al minimo
   // scelto (mai sotto), o salire se la sosta AC è troppo breve per la
@@ -2438,10 +2479,13 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc) {
   }
 
   var excluded = {};
-  input.excludedStopIds.forEach(function (id) { excluded[id] = true; });
+  if (!opts.ignoreExcluded) {
+    input.excludedStopIds.forEach(function (id) { excluded[id] = true; });
+  }
   function usable(c) {
     if (c.source === "tesla") {
-      return c.access === "open" || params.includeTeslaOnly;
+      return c.access === "open" || params.includeTeslaOnly ||
+        !!opts.allowAccessFallback;
     }
     // Pubbliche: niente solo-clienti nelle soste automatiche; AC Type 2 solo
     // come ripiego quando il piano DC non è fattibile (includeAc).
@@ -2500,9 +2544,11 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc) {
       });
       if (reachable.length > 0) {
         function furthest(list) {
+          // Più lontana lungo il percorso, ma scontando la deviazione:
+          // a parità di avanzamento vince la sosta vicina alla strada.
+          function score(c) { return c.alongKm - 2.5 * c.detourKm; }
           return list.reduce(function (best, c) {
-            return (c.alongKm > best.alongKm ||
-              (c.alongKm === best.alongKm && c.detourKm < best.detourKm)) ? c : best;
+            return score(c) > score(best) ? c : best;
           });
         }
         var far = furthest(reachable);
@@ -2715,7 +2761,9 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc) {
     var pickFrom = reachableInsert.length > 0 ? reachableInsert : insertable;
     var midpoint = (legStartAlong + legEndAlong) / 2;
     var pick = pickFrom.reduce(function (best, c) {
-      return Math.abs(c.alongKm - midpoint) < Math.abs(best.alongKm - midpoint) ? c : best;
+      var scoreC = Math.abs(c.alongKm - midpoint) + 3 * c.detourKm;
+      var scoreB = Math.abs(best.alongKm - midpoint) + 3 * best.detourKm;
+      return scoreC < scoreB ? c : best;
     });
     stopsSeq.splice(badLeg, 0, pick);
     protectedIds[pick.id] = true;
@@ -2730,6 +2778,79 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc) {
     computed = computeChain(finalRoute, false);
   }
 
+  // Miglioramento deviazioni reali: la proiezione sul percorso non vede le
+  // aree di servizio in direzione opposta o le uscite obbligate, così una
+  // sosta a 0 km in linea d'aria può aggiungere 30 km veri di strada
+  // (Milano misto: 367 km su 263 diretti) o costringere a caricare oltre
+  // l'80% (Napoli via Nola). Se le tratte vere intorno a una sosta sono
+  // molto più lunghe di quanto la proiezione promette, prova a sostituirla
+  // con un'alternativa vicina lungo il percorso e tieni la sostituzione
+  // solo se il percorso vero si accorcia rispettando i margini.
+  var improveTried = {}, improveTrials = 0;
+  for (var improvePass = 0; improvePass < 3 && improveTrials < 8; improvePass++) {
+    var worstIdx = -1, worstExcess = 8;
+    for (var wi = 0; wi < stopsSeq.length; wi++) {
+      var wStop = stopsSeq[wi];
+      if (wStop.forced || improveTried[wStop.id] ||
+          wi === computed.sleepIndex) continue;
+      var prevAlong = wi === 0 ? 0 : stopsSeq[wi - 1].alongKm;
+      var nextAlong = wi === stopsSeq.length - 1
+        ? totalKm : stopsSeq[wi + 1].alongKm;
+      var legIn = computed.route.legs[wi] ? computed.route.legs[wi].km : 0;
+      var legOut = computed.route.legs[wi + 1]
+        ? computed.route.legs[wi + 1].km : 0;
+      var excess = (legIn + legOut) -
+        ((nextAlong - prevAlong) + wStop.detourKm);
+      if (excess > worstExcess) { worstExcess = excess; worstIdx = wi; }
+    }
+    if (worstIdx < 0) break;
+    var badStop = stopsSeq[worstIdx];
+    improveTried[badStop.id] = true;
+    var currentKm = computed.route.legs.reduce(function (sum, l) {
+      return sum + l.km;
+    }, 0);
+    var currentMin = Math.min.apply(null,
+      computed.arrivals.concat([computed.finalSoc]));
+    var alts = pool.filter(function (c) {
+        return Math.abs(c.alongKm - badStop.alongKm) <= 35 &&
+          !stopsSeq.some(function (x) { return x.id === c.id; });
+      }).sort(function (a, b) {
+        return (a.detourKm + Math.abs(a.alongKm - badStop.alongKm) / 3) -
+               (b.detourKm + Math.abs(b.alongKm - badStop.alongKm) / 3);
+      }).slice(0, 4);
+    var improved = false;
+    for (var ai = 0; ai < alts.length && improveTrials < 8; ai++) {
+      improveTrials++;
+      var trialSeq2 = stopsSeq.slice();
+      trialSeq2[worstIdx] = alts[ai];
+      var trialRoute2;
+      try {
+        trialRoute2 = await roadRoute(
+          [origin].concat(trialSeq2, [destination]), params.routeMode);
+      } catch (e) { continue; }
+      var trial2 = computeChain(trialRoute2, false, trialSeq2);
+      var trialKm = trialRoute2.legs.reduce(function (sum, l) {
+        return sum + l.km;
+      }, 0);
+      var trialMin = Math.min.apply(null,
+        trial2.arrivals.concat([trial2.finalSoc]));
+      var marginsOk = trial2.arrivals.every(function (a) {
+          return a >= params.minSoc - 0.5;
+        }) && trial2.finalSoc >= arrivalTarget - 0.5 &&
+        trial2.targets.every(function (t) {
+          return t <= params.maxChargeSoc + 0.5;
+        });
+      if (trialKm < currentKm - 8 && (marginsOk || trialMin > currentMin + 2)) {
+        stopsSeq = trialSeq2;
+        computed = trial2;
+        protectedIds[alts[ai].id] = true;
+        improved = true;
+        break;
+      }
+    }
+    if (!improved && alts.length === 0) break;
+  }
+
   var needsExceed = computed.arrivals.some(function (a) { return a < params.minSoc - 0.5; }) ||
     computed.finalSoc < arrivalTarget - 0.5;
   if (needsExceed && stopsSeq.length > 0) computed = computeChain(computed.route, true);
@@ -2739,9 +2860,33 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc) {
     ? Math.min.apply(null, computed.arrivals) : computed.finalSoc;
   var maxTargetSoc = computed.targets.length
     ? Math.max.apply(null, computed.targets) : params.maxChargeSoc;
-  var feasible = minArrivalSoc >= params.minSoc - 0.5 &&
+  var socFeasible = minArrivalSoc >= params.minSoc - 0.5 &&
     computed.finalSoc >= arrivalTarget - 0.5 &&
     maxTargetSoc <= params.maxChargeSoc + 0.5;
+  var accessFallbackStops = stopsSeq.filter(function (stop) {
+    return stop.source === "tesla" && stop.access !== "open" &&
+      !params.includeTeslaOnly;
+  });
+  // Margini SoC rispettati ma accesso non garantito per la ë-C4 X: il piano
+  // si mostra con le soste inserite (mai senza soste a SoC negativo), però
+  // non è dichiarato fattibile finché l'accesso non è verificato.
+  var feasible = socFeasible && accessFallbackStops.length === 0;
+  if (accessFallbackStops.length > 0) {
+    warnings.push("Soste inserite per rendere il viaggio possibile, ma con " +
+      "accesso ai non-Tesla non garantito (" +
+      accessFallbackStops.map(function (x) { return x.name; }).join(", ") +
+      "): verifica nell'app Tesla che la ë-C4 X possa caricare lì, " +
+      "altrimenti questa ipotesi non è fattibile così com'è.");
+  }
+  if (stopsSeq.length === 0 && computed.finalSoc < arrivalTarget - 0.5) {
+    warnings.push("Nessuna sosta utilizzabile trovata in questa ipotesi " +
+      "lungo il percorso (candidati nel corridoio: " + corridorTotal +
+      ", utilizzabili con i filtri attuali: " + pool.length +
+      "): il viaggio NON è fattibile senza ricariche intermedie. " +
+      "Prova ad aggiornare i dati, allargare la deviazione massima, " +
+      "ripristinare le soste automatiche o attivare le stazioni " +
+      "riservate/da verificare.");
+  }
   computed.arrivals.forEach(function (a, idx) {
     if (a < params.minSoc - 0.5) {
       warnings.push("Tratta verso " + stopsSeq[idx].name +
@@ -3176,7 +3321,16 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc) {
   return {
     origin: origin, destination: destination, routeMode: params.routeMode,
     mode: mode, includeAc: !!includeAc,
-    feasible: feasible, minArrivalSoc: r1(minArrivalSoc),
+    feasible: feasible, socFeasible: socFeasible,
+    marginsOk: minArrivalSoc >= params.minSoc - 0.5 &&
+      computed.finalSoc >= arrivalTarget - 0.5,
+    accessFallback: accessFallbackStops.length > 0,
+    excludedFallback: !!opts.ignoreExcluded &&
+      stopsSeq.some(function (x) {
+        return input.excludedStopIds.indexOf(x.id) >= 0;
+      }),
+    usableCandidates: pool.length, corridorCandidates: corridorTotal,
+    minArrivalSoc: r1(minArrivalSoc),
     arrivalTargetSoc: r1(arrivalTarget),
     totalKm: totalKmPlan,
     driveMinutes: driveMinutes,
@@ -3280,7 +3434,7 @@ async function planMode(input, ctx, mode) {
   var best = null;
   for (var i = 0; i < limits.length; i++) {
     var p = await planTripOnce(input, ctx, limits[i], mode, false);
-    if (p.feasible) {
+    if (p.socFeasible) {
       if (limits[i] > params.maxDetourKm) {
         p.warnings.unshift("Il percorso più diretto non rispetta il margine di " +
           "batteria impostato: ho scelto un percorso alternativo via " +
@@ -3291,11 +3445,41 @@ async function planMode(input, ctx, mode) {
     }
     if (!best || planScore(p) > planScore(best)) best = p;
   }
-  if (mode !== "tesla" && best && !best.feasible) {
+  if (mode !== "tesla" && best && !best.socFeasible) {
     try {
       var withAc = await planTripOnce(input, ctx, limits[limits.length - 1], mode, true);
-      if (withAc.feasible || planScore(withAc) > planScore(best)) best = withAc;
+      if (withAc.socFeasible || planScore(withAc) > planScore(best)) best = withAc;
     } catch (e) { /* resta il piano DC */ }
+  }
+  // Ripieghi espliciti quando i margini SoC non sono rispettati (tipico:
+  // pool vuoto e piano senza soste a SoC negativo). Prima si reinseriscono
+  // le soste rimosse a mano, poi si usano Supercharger con accesso non
+  // garantito: in entrambi i casi il piano mostra le soste necessarie e un
+  // avviso chiaro, invece di presentare un arrivo sotto lo 0%.
+  var fallbacks = [];
+  if (input.excludedStopIds && input.excludedStopIds.length > 0) {
+    fallbacks.push({ ignoreExcluded: true });
+  }
+  if (mode !== "pubbliche" && !params.includeTeslaOnly) {
+    fallbacks.push({ allowAccessFallback: true });
+    if (input.excludedStopIds && input.excludedStopIds.length > 0) {
+      fallbacks.push({ ignoreExcluded: true, allowAccessFallback: true });
+    }
+  }
+  for (var fi = 0; fi < fallbacks.length && best && !best.socFeasible; fi++) {
+    try {
+      var fb = await planTripOnce(input, ctx, limits[limits.length - 1],
+                                  mode, mode !== "tesla", fallbacks[fi]);
+      if (fb.socFeasible || planScore(fb) > planScore(best) + 1) {
+        if (fb.excludedFallback) {
+          fb.warnings.unshift("Senza le soste che avevi rimosso il viaggio " +
+            "non rispetta i margini di batteria: le ho reinserite in " +
+            "questa ipotesi. Usa «Soste automatiche» per azzerare le " +
+            "rimozioni, o rimuovile di nuovo sapendo che serve un'alternativa.");
+        }
+        best = fb;
+      }
+    } catch (e) { /* resta il piano precedente, con i suoi avvisi */ }
   }
   return best;
 }
@@ -3326,6 +3510,8 @@ async function planAll(input, onPartial) {
   };
   var result = { plans: {}, errors: {}, publicMeta: null, loading: true,
                  weather: null, publicNearDestination: [],
+                 routeMode: params.routeMode,
+                 origin: input.origin, destination: input.destination,
                  departure: departureInfo };
   var emit = function () { if (onPartial) onPartial(result); };
   // Meteo in parallelo al caricamento Supercharger: una sola richiesta
@@ -3335,6 +3521,11 @@ async function planAll(input, onPartial) {
 
   try {
     var loaded = await loadChargers(false);
+    if (loaded.meta && loaded.meta.accessSuspect) {
+      // Flag di accesso quasi assente: un riscarico forzato prima di
+      // pianificare, così una cache/dato degradato non svuota le soste.
+      try { loaded = await loadChargers(true); } catch (e) { /* resta il primo elenco */ }
+    }
     ctx.teslaChargers = loaded.chargers;
     ctx.teslaMeta = loaded.meta;
     var weather = await weatherPromise;
@@ -3345,6 +3536,11 @@ async function planAll(input, onPartial) {
         params._baseConsumption * weather.factor, 5, 45);
     }
     result.plans.tesla = await planMode(input, ctx, "tesla");
+    if (result.plans.tesla.routeMode !== params.routeMode) {
+      delete result.plans.tesla;
+      throw new Error("Ipotesi Tesla calcolata con un percorso diverso " +
+        "da quello scelto: riprova con «Pianifica viaggio».");
+    }
   } catch (err) {
     result.errors.tesla = err.message ||
       "Ipotesi Tesla non calcolabile in questo momento.";
@@ -3382,7 +3578,12 @@ async function planAll(input, onPartial) {
   var modes = ["misto", "pubbliche"];
   for (var i = 0; i < modes.length; i++) {
     try {
-      result.plans[modes[i]] = await planMode(input, ctx, modes[i]);
+      var mp = await planMode(input, ctx, modes[i]);
+      if (mp.routeMode !== params.routeMode) {
+        throw new Error("Ipotesi calcolata con un percorso diverso da " +
+          "quello scelto: riprova con «Pianifica viaggio».");
+      }
+      result.plans[modes[i]] = mp;
     } catch (err) {
       result.errors[modes[i]] = err.message ||
         "Pianificazione non riuscita per questa ipotesi.";
@@ -3413,6 +3614,17 @@ function recommendPlan(plans) {
   if (modes.length === 0) return null;
   var feasible = modes.filter(function (m) { return plans[m].feasible; });
   if (feasible.length === 0) {
+    var socOk = modes.filter(function (m) { return plans[m].socFeasible; });
+    if (socOk.length > 0) {
+      var accessBest = socOk.slice().sort(function (a, b) {
+        return plans[a].totalMinutes - plans[b].totalMinutes;
+      })[0];
+      return { mode: accessBest, text: "Nessuna ipotesi è garantita " +
+        "fattibile: «" + MODE_LABEL[accessBest] + "» rispetta i margini " +
+        "di batteria con " + plans[accessBest].stops.length + " soste, ma " +
+        "l'accesso ai non-Tesla va verificato nell'app Tesla prima di " +
+        "partire." };
+    }
     var leastBad = modes.slice().sort(function (a, b) {
       return planScore(plans[b]) - planScore(plans[a]);
     })[0];
@@ -3828,11 +4040,24 @@ function renderComparison() {
     var p = comparison.plans[mode];
     var err = comparison.errors[mode];
     var selected = params.chargerMode === mode;
+    var routeLabel = (comparison.routeMode || (p && p.routeMode)) ===
+      "senza-autostrada" ? "senza autostrada" : "con autostrada";
     var head = '<span class="h-title"><span>' + esc(MODE_LABEL[mode]) + "</span>" +
-      (reco && reco.mode === mode && p
-        ? '<span class="badge badge-open">Consigliata</span>' : "") + "</span>";
+      (reco && reco.mode === mode && p && p.feasible
+        ? '<span class="badge badge-open">Consigliata</span>'
+        : p && !p.socFeasible && !p.marginsOk
+          ? '<span class="badge badge-tesla_only">Non fattibile</span>'
+          : p && !p.socFeasible
+            ? '<span class="badge badge-unverified">Oltre ricarica consigliata</span>'
+          : p && !p.feasible
+            ? '<span class="badge badge-unverified">Accesso da verificare</span>'
+            : "") + "</span>";
     var body;
-    if (p) {
+    if (p && comparison.routeMode && p.routeMode !== comparison.routeMode) {
+      body = '<p class="h-note">⚠ Ipotesi calcolata con un percorso diverso ' +
+        "da quello scelto (" + routeLabel + "): non la mostro per non " +
+        "mescolare percorsi. Tocca «Pianifica viaggio» per ricalcolare.</p>";
+    } else if (p) {
       var detourKm = p.stops.reduce(function (sum, s) { return sum + s.detourKm; }, 0);
       body = '<dl class="num">' +
         "<div><dt>Tempo totale</dt><dd>" + fmtDuration(p.totalMinutes) + "</dd></div>" +
@@ -3852,16 +4077,29 @@ function renderComparison() {
         (p.destAc
           ? "<div><dt>AC destinazione</dt><dd>" + fmtEur(p.destAc.cost) + " · " +
             fmtDuration(p.destAc.minutes) + "</dd></div>" : "") +
-        "<div><dt>SoC minimo soste</dt><dd>" + fmtSoc(p.minArrivalSoc) + "</dd></div>" +
-        "<div><dt>Arrivo</dt><dd>" + fmtSoc(p.finalSoc) + " alle " +
+        "<div><dt>SoC minimo soste</dt><dd>" +
+          (p.minArrivalSoc < 0 ? "sotto 0% · non fattibile"
+                                : fmtSoc(p.minArrivalSoc)) + "</dd></div>" +
+        "<div><dt>Arrivo</dt><dd>" +
+          (p.finalSoc < 0 ? "sotto 0% · non fattibile"
+                          : fmtSoc(p.finalSoc)) + " alle " +
           (p.arrivalDate && p.arrivalDate !== p.departureDate
             ? esc(fmtDateShort(p.arrivalDate)) + " " : "") +
           esc(p.arrivalClock) + "</dd></div>" +
         "</dl>" +
-        '<p class="h-note">' + (p.feasible
+        '<p class="h-note">Percorso ' + routeLabel + ". " + (p.feasible
           ? "Rispetta minimo " + params.minSoc + "% e arrivo pianificato " +
             fmtSoc(p.arrivalTargetSoc != null ? p.arrivalTargetSoc : params.arrivalSoc) + "."
-          : "⚠ Non rispetta tutti i margini impostati: vedi avvisi nel dettaglio.") +
+          : !p.socFeasible && p.marginsOk
+            ? "⚠ Minimo e arrivo rispettati, ma a una sosta serve caricare " +
+              "oltre il " + params.maxChargeSoc + "% consigliato: vedi avvisi."
+            : !p.socFeasible
+            ? "⚠ Non fattibile con questi margini" +
+              (p.stops.length === 0
+                ? ": nessuna sosta utilizzabile trovata in questa ipotesi"
+                : "") + ". Vedi avvisi nel dettaglio."
+            : "⚠ Soste e margini di batteria ok, ma accesso ai non-Tesla " +
+              "da verificare nell'app Tesla.") +
         (p.scenarioKwh > 0.05
           ? " Prezzi pubblici da scenario (non noti)." : "") + "</p>";
     } else if (err) {
@@ -5187,6 +5425,7 @@ async function runPlan() {
   renderComparison();
   var applyResult = function (result, isFinal) {
     if (seq !== planSeq) return;
+    if (result.routeMode && result.routeMode !== settings.params.routeMode) return;
     comparison = result;
     var mode = settings.params.chargerMode || "tesla";
     var chosen = result.plans[mode] || result.plans.tesla || null;
