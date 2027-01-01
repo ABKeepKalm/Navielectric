@@ -215,6 +215,17 @@ footer a{font-weight:600}
   .toll-row .toll-sub{grid-area:sub}}
 .stop-card.sleep{border-color:var(--ok);box-shadow:0 8px 24px rgba(0,0,0,.14)}
 .badge-sleep{background:var(--ok-bg);color:var(--ok)}
+.rt-total{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}
+.rt-total .box{background:var(--surface-2);border-radius:1rem;padding:.8rem}
+.rt-total .k{font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.rt-total .v{font-size:1.45rem;font-weight:800;margin-top:.1rem}
+.rt-total .s{font-size:.78rem;color:var(--dim)}
+@media (max-width:430px){.rt-total .v{font-size:1.15rem}}
+.rt-legs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.75rem}
+.rt-leg{background:var(--surface-2);border-radius:.85rem;padding:.7rem .8rem}
+.rt-leg .t{font-weight:800}
+.rt-leg .d{font-size:.86rem;color:var(--dim);margin-top:.15rem}
+@media (max-width:430px){.rt-legs{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
@@ -277,13 +288,13 @@ footer a{font-weight:600}
     </div>
     <div class="row" style="margin-top:.75rem">
       <div>
-        <label class="field-label" for="departure-date">Data di partenza</label>
-        <input id="departure-date" class="text-input num" type="date" aria-label="Data di partenza"
+        <label class="field-label" for="departure-date">Data partenza andata</label>
+        <input id="departure-date" class="text-input num" type="date" aria-label="Data di partenza andata"
                style="width:auto">
       </div>
       <div>
-        <label class="field-label" for="departure-time">Ora di partenza</label>
-        <input id="departure-time" class="text-input num" type="time" aria-label="Ora di partenza"
+        <label class="field-label" for="departure-time">Ora partenza andata</label>
+        <input id="departure-time" class="text-input num" type="time" aria-label="Ora di partenza andata"
                style="width:auto">
       </div>
       <button id="plan-btn" type="button" class="btn btn-primary">Pianifica viaggio</button>
@@ -298,6 +309,91 @@ footer a{font-weight:600}
   <div id="summary"></div>
   <div id="extras"></div>
   <div id="compare"></div>
+
+  <!-- Andata e ritorno: calcolo indipendente, solo costi e consumi -->
+  <section class="card" id="roundtrip-section" aria-label="Andata e ritorno: costi e consumi">
+    <h2>Andata e ritorno: costi e consumi</h2>
+    <p class="muted" style="margin:.4rem 0 0">Calcolo indipendente dal percorso e dalle soste:
+      non cambia il piano di andata. Km e pedaggi di sola andata sono precompilati dall'ipotesi
+      selezionata quando disponibile, ma puoi modificarli qui senza alterare percorso, soste o
+      ipotesi. Il ritorno è trattato come tratta speculare per km, pedaggi e durata base:
+      è una stima, non un secondo piano con soste ricalcolate e non è un dato live.</p>
+    <label class="check" style="margin-top:.75rem;align-items:center">
+      <input id="rt-enabled" type="checkbox" style="margin-top:0">
+      <span style="font-weight:700">Calcola andata e ritorno</span>
+    </label>
+    <p id="rt-off-note" class="muted small" style="margin:.4rem 0 0"></p>
+    <div id="rt-body" hidden>
+      <div class="rt-legs">
+        <div class="rt-leg">
+          <div class="t">Andata</div>
+          <div class="d">Partenza <strong class="num" id="rt-outbound-time" style="color:var(--text)"></strong>
+            <span id="rt-outbound-date"></span> · ora andata esistente qui sopra</div>
+          <div class="d" id="rt-outbound-arrival"></div>
+        </div>
+        <div class="rt-leg">
+          <div class="t">Ritorno</div>
+          <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+            <div>
+              <label class="field-label" for="rt-return-date" style="margin-top:.35rem">Data partenza ritorno</label>
+              <input id="rt-return-date" class="text-input num" type="date"
+                     aria-label="Data di partenza del ritorno" style="width:auto">
+            </div>
+            <div>
+              <label class="field-label" for="rt-return-time" style="margin-top:.35rem">Ora partenza ritorno</label>
+              <input id="rt-return-time" class="text-input num" type="time"
+                     aria-label="Ora di partenza del ritorno" style="width:auto">
+            </div>
+          </div>
+          <div class="d" id="rt-return-arrival"></div>
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="param"><label for="rt-oneway-km">Km sola andata</label>
+          <div class="inrow"><input id="rt-oneway-km" class="num" type="number" inputmode="decimal"
+            step="0.1" min="0" max="5000" placeholder="dal viaggio"
+            aria-label="Chilometri di sola andata"><span class="unit">km</span></div></div>
+        <div class="param"><label for="rt-extra-km">Km extra a destinazione</label>
+          <div class="inrow"><input id="rt-extra-km" class="num" type="number" inputmode="decimal"
+            step="1" min="0" max="2000" aria-label="Chilometri extra a destinazione">
+          <span class="unit">km</span></div></div>
+        <div class="param"><label for="rt-consumption">Consumo</label>
+          <div class="inrow"><input id="rt-consumption" class="num" type="number" inputmode="decimal"
+            step="0.1" min="5" max="45" aria-label="Consumo in kilowattora per 100 chilometri">
+          <span class="unit">kWh/100 km</span></div></div>
+        <div class="param"><label for="rt-battery">Batteria utile</label>
+          <div class="inrow"><input id="rt-battery" class="num" type="number" inputmode="decimal"
+            step="0.1" min="20" max="120" aria-label="Batteria utile in kilowattora">
+          <span class="unit">kWh</span></div></div>
+        <div class="param"><label for="rt-start-soc">SoC partenza da casa</label>
+          <div class="inrow"><input id="rt-start-soc" class="num" type="number" inputmode="numeric"
+            step="1" min="0" max="100" aria-label="Percentuale batteria alla partenza da casa">
+          <span class="unit">%</span></div></div>
+        <div class="param"><label for="rt-home-arrival-soc">SoC arrivo a casa desiderato</label>
+          <div class="inrow"><input id="rt-home-arrival-soc" class="num" type="number" inputmode="numeric"
+            step="1" min="0" max="100" aria-label="Percentuale batteria desiderata all'arrivo a casa">
+          <span class="unit">%</span></div></div>
+        <div class="param"><label for="rt-home-price">Prezzo ricarica casa</label>
+          <div class="inrow"><input id="rt-home-price" class="num" type="number" inputmode="decimal"
+            step="0.01" min="0" max="2.5" aria-label="Prezzo ricarica casa in euro per kilowattora">
+          <span class="unit">€/kWh</span></div></div>
+        <div class="param"><label for="rt-public-price">Prezzo ricarica pubblica / Supercharger</label>
+          <div class="inrow"><input id="rt-public-price" class="num" type="number" inputmode="decimal"
+            step="0.01" min="0" max="2.5"
+            aria-label="Prezzo ricarica pubblica o Supercharger in euro per kilowattora">
+          <span class="unit">€/kWh</span></div></div>
+        <div class="param"><label for="rt-oneway-toll">Pedaggi sola andata</label>
+          <div class="inrow"><input id="rt-oneway-toll" class="num" type="number" inputmode="decimal"
+            step="0.01" min="0" max="1000" placeholder="dalla stima"
+            aria-label="Pedaggi di sola andata in euro"><span class="unit">€</span></div></div>
+      </div>
+      <div class="row" style="margin-top:.65rem;align-items:center">
+        <button id="rt-use-current" type="button" class="btn">Usa valori del viaggio corrente</button>
+        <span id="rt-auto-note" class="muted small"></span>
+      </div>
+      <div id="rt-result" aria-live="polite"></div>
+    </div>
+  </section>
 
   <section id="map-section" aria-label="Mappa del percorso" hidden>
     <div id="map"></div>
@@ -485,6 +581,17 @@ footer a{font-weight:600}
       <input id="sleep-enabled" type="checkbox" style="margin-top:0">
       <span style="font-weight:700">Pianifica una sosta sonno</span>
     </label>
+    <div class="field-grid">
+      <div class="param"><label for="sleep-leg">Pausa sonno</label>
+        <select id="sleep-leg" aria-label="Pausa sonno: solo andata, solo ritorno o andata e ritorno">
+          <option value="andata">Solo andata</option>
+          <option value="ritorno">Solo ritorno</option>
+          <option value="entrambe">Andata e ritorno</option>
+        </select>
+        <p class="hint">Scelta manuale e salvata. Se una tratta è notturna l'app può solo
+          suggerire «Tratta notturna: valuta pausa sonno», senza attivarla da sola.
+          Ritorno/Entrambe si applicano al riepilogo quando attivi «Calcola andata e ritorno».</p></div>
+    </div>
     <div class="field-grid">
       <div class="param"><label for="sleep-hours">Durata sonno</label>
         <div class="inrow"><input id="sleep-hours" class="num" type="number" inputmode="decimal"
@@ -724,8 +831,15 @@ footer a{font-weight:600}
       <li>La percentuale di batteria è una previsione basata sul consumo impostato: vento,
         pioggia, velocità e riscaldamento possono cambiarla. Il margine minimo alle soste serve
         proprio a non arrivare scarico.</li>
+      <li>Il calcolo andata e ritorno è indipendente da percorso e soste: km totali
+        2×andata+extra, energia consumata dai km e dal consumo, acquisti fuori casa solo per
+        coprire consumo più residuo desiderato meno energia iniziale, energia netta da casa
+        valorizzata a parte e pedaggi raddoppiati. La ricarica durante la pausa sonno è una
+        quota degli acquisti fuori casa già conteggiati, non un costo sommato una seconda volta.
+        La pausa sonno può essere solo andata, solo ritorno o entrambe: solo ritorno non entra
+        nel piano di andata e viene conteggiata sulla tratta speculare del riepilogo.</li>
     </ul>
-    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.7 · 1 gennaio 2027 ·
+    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.8 · 1 gennaio 2027 ·
       file unico da caricare su GitHub Pages come <span class="num">index.html</span></p>
   </footer>
 </main>
@@ -818,6 +932,7 @@ var DEFAULT_SETTINGS = {
     destAcStayHours: 8,
     destAcTargetSoc: 80,
     sleepEnabled: false,
+    sleepLeg: "andata",
     sleepHours: 6,
     sleepCriterion: "driveHours",
     sleepAfterDriveHours: 8,
@@ -834,7 +949,23 @@ var DEFAULT_SETTINGS = {
     maxDetourKm: 15
   },
   forcedStopIds: [],
-  excludedStopIds: []
+  excludedStopIds: [],
+  // Calcolo andata e ritorno indipendente. null = segui il viaggio/parametro
+  // corrente finché Alessandro non scrive un valore suo in questa sezione.
+  roundTrip: {
+    enabled: false,
+    returnDepartureDate: "",
+    returnDepartureTime: "09:00",
+    oneWayKm: null,
+    extraKm: 0,
+    consumptionKwh100: null,
+    batteryKwh: null,
+    startSoc: null,
+    homeArrivalSoc: 25,
+    homePrice: 0.29,
+    publicPrice: 0.58,
+    oneWayToll: null
+  }
 };
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -986,6 +1117,45 @@ function normalizeCalibrationSessions(list) {
       return x.toSoc > x.fromSoc && x.minutes > 0;
     });
 }
+var SLEEP_LEGS = ["andata", "ritorno", "entrambe"];
+var SLEEP_LEG_LABEL = {
+  andata: "Solo andata",
+  ritorno: "Solo ritorno",
+  entrambe: "Andata e ritorno"
+};
+function normalizeRoundTrip(raw) {
+  var out = clone(DEFAULT_SETTINGS.roundTrip);
+  if (!raw || typeof raw !== "object") return out;
+  out.enabled = !!raw.enabled;
+  out.returnDepartureDate = /^\d{4}-\d{2}-\d{2}$/.test(raw.returnDepartureDate || "")
+    ? raw.returnDepartureDate : "";
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.returnDepartureTime || "")) {
+    out.returnDepartureTime = raw.returnDepartureTime;
+  }
+  out.oneWayKm = normalizeNullable(raw.oneWayKm, 0, 5000);
+  out.extraKm = isFinite(raw.extraKm) ? clamp(raw.extraKm, 0, 2000) : 0;
+  out.consumptionKwh100 = normalizeNullable(raw.consumptionKwh100, 5, 45);
+  out.batteryKwh = normalizeNullable(raw.batteryKwh, 20, 120);
+  out.startSoc = normalizeNullable(raw.startSoc, 0, 100);
+  out.homeArrivalSoc = isFinite(raw.homeArrivalSoc)
+    ? clamp(raw.homeArrivalSoc, 0, 100) : 25;
+  out.homePrice = isFinite(raw.homePrice) ? clamp(raw.homePrice, 0, 2.5) : 0.29;
+  out.publicPrice = isFinite(raw.publicPrice)
+    ? clamp(raw.publicPrice, 0, 2.5) : 0.58;
+  out.oneWayToll = normalizeNullable(raw.oneWayToll, 0, 1000);
+  return out;
+}
+function sleepLegCounts(params) {
+  if (!params || !params.sleepEnabled) {
+    return { outbound: 0, return: 0, total: 0 };
+  }
+  if (params.sleepLeg === "ritorno") return { outbound: 0, return: 1, total: 1 };
+  if (params.sleepLeg === "entrambe") return { outbound: 1, return: 1, total: 2 };
+  return { outbound: 1, return: 0, total: 1 };
+}
+function sleepAppliesToOutbound(params) {
+  return sleepLegCounts(params).outbound > 0;
+}
 function validPlace(place) {
   return place && isFinite(place.lat) && isFinite(place.lng) &&
     Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
@@ -1052,6 +1222,8 @@ function normalizeSettings(s) {
     ? p.destAcName.slice(0, 120) : "";
   out.params.destAcPrice = normalizeNullable(p.destAcPrice, 0.01, 2.5);
   out.params.sleepEnabled = !!p.sleepEnabled;
+  out.params.sleepLeg = SLEEP_LEGS.indexOf(p.sleepLeg) >= 0
+    ? p.sleepLeg : "andata";
   if (["driveHours", "clock"].indexOf(p.sleepCriterion) >= 0) {
     out.params.sleepCriterion = p.sleepCriterion;
   }
@@ -1085,6 +1257,7 @@ function normalizeSettings(s) {
     ? s.forcedStopIds.filter(function (id) { return typeof id === "string"; }).slice(0, 12) : [];
   out.excludedStopIds = Array.isArray(s.excludedStopIds)
     ? s.excludedStopIds.filter(function (id) { return typeof id === "string"; }).slice(0, 24) : [];
+  out.roundTrip = normalizeRoundTrip(s.roundTrip);
   return out;
 }
 
@@ -1800,15 +1973,19 @@ function roadRoute(points, routeMode) {
   }).join(";");
   if (routeCache.has(key)) return routeCache.get(key);
   // I server pubblici OSRM/Valhalla ogni tanto rifiutano una richiesta:
-  // un secondo tentativo dopo una breve pausa evita di far fallire tutto
-  // il piano per un errore transitorio di rete.
+  // fino a tre tentativi con pausa crescente evitano di far fallire tutto
+  // il piano (o una sola ipotesi) per un errore transitorio di rete.
   var attempt = function () {
     return routeMode === "senza-autostrada" ? valhallaRoute(points) : osrmRoute(points);
   };
   var promise = attempt().catch(function (err) {
     return new Promise(function (resolve) { setTimeout(resolve, 900); })
       .then(attempt)
-      .catch(function () { throw err; });
+      .catch(function () {
+        return new Promise(function (resolve) { setTimeout(resolve, 1800); })
+          .then(attempt)
+          .catch(function () { throw err; });
+      });
   });
   if (routeCache.size > 300) routeCache.clear();
   routeCache.set(key, promise);
@@ -2395,6 +2572,10 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
     ? params._baseConsumption : params.consumptionKwh100;
   var calibration = calibrationSummary(input.calibrationSessions || [],
                                        params.batteryKwh);
+  // La tratta pianificata qui è sempre l'andata: con «Solo ritorno» la pausa
+  // sonno non entra in questo piano e viene conteggiata solo nel riepilogo
+  // andata+ritorno sulla tratta speculare.
+  var sleepOutbound = sleepAppliesToOutbound(params);
   var meta = ctx.teslaMeta, publicMeta = ctx.publicMeta;
   var chargers = [];
   if (mode !== "pubbliche") chargers = chargers.concat(ctx.teslaChargers);
@@ -2585,7 +2766,7 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
     var trafficLegMinutes = trafficAdjustedLegs(
       (route.legs || []).map(function (l) { return l.minutes || 0; }),
       params).minutes;
-    var sleepClockEpoch = params.sleepEnabled && params.sleepCriterion === "clock"
+    var sleepClockEpoch = sleepOutbound && params.sleepCriterion === "clock"
       ? sleepTargetEpoch(params, departureInfo) : null;
     for (var j = 0; j < seq.length; j++) {
       var legKm = route.legs[j] ? route.legs[j].km : 0;
@@ -2610,7 +2791,7 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
       // Sosta sonno: decisa qui, con guida/traffico e soste precedenti veri,
       // così target SoC, riparazione tratte e orari restano coerenti.
       var isSleep = false;
-      if (params.sleepEnabled && sleepIndex < 0) {
+      if (sleepOutbound && sleepIndex < 0) {
         if (params.sleepStopId) {
           isSleep = seq[j].id === params.sleepStopId;
         } else if (params.sleepCriterion === "clock") {
@@ -3237,14 +3418,24 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
   }
   var totalMinutesPlan = driveMinutes + chargeMinutes + extraMinutes +
     sleepExtraMinutesTotal;
-  if (params.sleepEnabled && !sleepStop) {
-    warnings.push("Sosta sonno attiva ma non inserita in questa ipotesi: " +
+  if (params.sleepEnabled && params.sleepLeg === "ritorno") {
+    warnings.push("Pausa sonno selezionata solo per il ritorno: non è inserita " +
+      "in questa tratta di andata. " +
+      (input.roundTrip && input.roundTrip.enabled
+        ? "Nel riepilogo andata e ritorno è conteggiata una volta sulla tratta " +
+          "speculare di ritorno."
+        : "La scelta resta salvata e si applica quando attivi «Calcola andata e ritorno»."));
+  } else if (sleepOutbound && !sleepStop) {
+    warnings.push("Sosta sonno attiva per l'andata ma non inserita in questa ipotesi: " +
       (params.sleepStopId
         ? "la sosta forzata non è in questo piano"
         : stopsSeq.length === 0
           ? "nessuna sosta ricarica necessaria a cui appoggiarla"
           : "il criterio scelto non è raggiunto prima della destinazione") +
-      ". Cambia criterio/durata o forza una sosta del piano.");
+      ". Cambia criterio/durata o forza una sosta del piano." +
+      (params.sleepLeg === "entrambe"
+        ? " La seconda pausa resta prevista nel ritorno del riepilogo andata e ritorno."
+        : ""));
   }
   if (sleepStop) {
     warnings.push("Sosta sonno a " + sleepStop.name + " per " +
@@ -3262,6 +3453,12 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
             fmtSoc(sleepStop.departureSoc) + " (" + fmt(sleepStop.sleepKwh, 1) +
             " kWh, costo sonno separato " + fmtEur(sleepStop.sleepCost) + ").") +
       " Verifica che dormire/caricare lì sia consentito e sicuro.");
+    if (params.sleepLeg === "entrambe") {
+      warnings.push("Pausa sonno andata e ritorno: questa è la pausa di andata; " +
+        (input.roundTrip && input.roundTrip.enabled
+          ? "una seconda pausa speculare è conteggiata nel riepilogo andata e ritorno."
+          : "la seconda pausa si applica quando attivi «Calcola andata e ritorno»."));
+    }
     if (params.sleepTargetSoc > params.maxChargeSoc &&
         sleepStop.sleepChargeMode !== "none") {
       warnings.push("Batteria desiderata al risveglio " +
@@ -3364,7 +3561,11 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
       costLow: sleepStop.sleepCostLow, costHigh: sleepStop.sleepCostHigh,
       lat: sleepStop.lat, lng: sleepStop.lng
     } : null,
-    sleepEnabled: !!params.sleepEnabled,
+    // sleepEnabled = pausa applicata a questa tratta di andata;
+    // sleepRequested/sleepLeg conservano la scelta completa dell'utente.
+    sleepEnabled: sleepOutbound,
+    sleepRequested: !!params.sleepEnabled,
+    sleepLeg: params.sleepLeg || "andata",
     totalMinutes: totalMinutesPlan,
     totalKwh: r2(totalKwh), totalCost: r2(totalCost),
     chargingCost: r2(totalCost),
@@ -3603,6 +3804,174 @@ async function planTrip(input) {
   throw new Error(result.errors[mode] || "Pianificazione non riuscita, riprova.");
 }
 
+// --- Andata e ritorno: costi e consumi indipendenti -------------------------
+// Nessun ricalcolo di percorso/soste: il ritorno è speculare. La ricarica
+// sonno è una quota degli acquisti fuori casa (stessi kWh una sola volta):
+// se il suo prezzo differisce dal prezzo pubblico generico, correggo solo
+// quella quota invece di sommare di nuovo tutto il costo sonno.
+function calculateRoundTrip(v) {
+  var oneWayKm = Math.max(0, Number(v.oneWayKm) || 0);
+  var extraKm = Math.max(0, Number(v.extraKm) || 0);
+  var totalKm = 2 * oneWayKm + extraKm;
+  var consumption = Math.max(0, Number(v.consumptionKwh100) || 0);
+  var battery = Math.max(0, Number(v.batteryKwh) || 0);
+  var consumedKwh = totalKm * consumption / 100;
+  var initialKwh = battery * clamp(Number(v.startSoc) || 0, 0, 100) / 100;
+  var desiredFinalKwh = battery *
+    clamp(Number(v.homeArrivalSoc) || 0, 0, 100) / 100;
+  var publicKwh = Math.max(0, consumedKwh + desiredFinalKwh - initialKwh);
+  var actualFinalKwh = initialKwh + publicKwh - consumedKwh;
+  // Energia netta da casa: se non serve comprare fuori, è solo quella
+  // consumata (il residuo reale resta sopra il desiderato); se compri fuori,
+  // è iniziale meno residuo desiderato e può essere un credito se vuoi
+  // tornare a casa con più batteria di quanta ne avevi alla partenza.
+  var homeNetKwh = consumedKwh - publicKwh;
+  var homeCost = homeNetKwh * (Number(v.homePrice) || 0);
+  var publicCost = publicKwh * (Number(v.publicPrice) || 0);
+  var sleep = v.sleep || {};
+  var sleepPauses = Math.max(0, Math.round(Number(sleep.pauses) || 0));
+  var sleepKwhRaw = sleepPauses * Math.max(0, Number(sleep.kwhPerPause) || 0);
+  var sleepKwh = Math.min(sleepKwhRaw, publicKwh);
+  var sleepUnitCost = sleep.kwhPerPause > 0
+    ? (Number(sleep.costPerPause) || 0) / Number(sleep.kwhPerPause) : 0;
+  var sleepCost = sleepKwh * sleepUnitCost;
+  var sleepAdjustment = sleepKwh *
+    (sleepUnitCost - (Number(v.publicPrice) || 0));
+  var energyCost = homeCost + publicCost + sleepAdjustment;
+  var tollTotal = 2 * Math.max(0, Number(v.oneWayToll) || 0);
+  var totalCost = energyCost + tollTotal;
+  var avgEnergyCostPerKwh = consumedKwh > 0 ? energyCost / consumedKwh : 0;
+  function leg(km, toll) {
+    var kwh = km * consumption / 100;
+    var energy = kwh * avgEnergyCostPerKwh;
+    return { km: km, kwh: kwh, energyCost: energy, tollCost: toll,
+             totalCost: energy + toll };
+  }
+  return {
+    oneWayKm: oneWayKm, extraKm: extraKm, totalKm: totalKm,
+    consumptionKwh100: consumption, batteryKwh: battery,
+    consumedKwh: consumedKwh, initialKwh: initialKwh,
+    desiredFinalKwh: desiredFinalKwh, actualFinalKwh: actualFinalKwh,
+    actualFinalSoc: battery > 0 ? actualFinalKwh / battery * 100 : 0,
+    publicKwh: publicKwh, homeNetKwh: homeNetKwh,
+    homeCost: homeCost, publicCost: publicCost,
+    sleepPauses: sleepPauses, sleepKwhRaw: sleepKwhRaw,
+    sleepKwh: sleepKwh, sleepCost: sleepCost,
+    sleepAdjustment: sleepAdjustment,
+    sleepMinutes: sleepPauses * Math.max(0, Number(sleep.minutesPerPause) || 0),
+    sleepAddedMinutes: sleepPauses *
+      Math.max(0, Number(sleep.addedMinutesPerPause) || 0),
+    energyCost: energyCost, tollTotal: tollTotal, totalCost: totalCost,
+    costPer100Km: totalKm > 0 ? totalCost / totalKm * 100 : 0,
+    energyPer100Km: totalKm > 0 ? energyCost / totalKm * 100 : 0,
+    outbound: leg(oneWayKm, Math.max(0, Number(v.oneWayToll) || 0)),
+    extra: leg(extraKm, 0),
+    returnLeg: leg(oneWayKm, Math.max(0, Number(v.oneWayToll) || 0))
+  };
+}
+function roundTripValues() {
+  var rt = settings.roundTrip || normalizeRoundTrip(null);
+  var params = settings.params;
+  return {
+    enabled: !!rt.enabled,
+    returnDepartureDate: rt.returnDepartureDate || "",
+    returnDepartureTime: rt.returnDepartureTime || "09:00",
+    oneWayKm: rt.oneWayKm != null ? rt.oneWayKm
+      : plan ? plan.totalKm : null,
+    oneWayKmAuto: rt.oneWayKm == null,
+    extraKm: rt.extraKm || 0,
+    consumptionKwh100: rt.consumptionKwh100 != null
+      ? rt.consumptionKwh100 : params.consumptionKwh100,
+    consumptionAuto: rt.consumptionKwh100 == null,
+    batteryKwh: rt.batteryKwh != null ? rt.batteryKwh : params.batteryKwh,
+    batteryAuto: rt.batteryKwh == null,
+    startSoc: rt.startSoc != null ? rt.startSoc : params.startSoc,
+    startSocAuto: rt.startSoc == null,
+    homeArrivalSoc: rt.homeArrivalSoc,
+    homePrice: rt.homePrice,
+    publicPrice: rt.publicPrice,
+    oneWayToll: rt.oneWayToll != null ? rt.oneWayToll
+      : plan ? (plan.tollSource === "esclusi"
+          ? plan.tollEstimatedCost : plan.tollCost) : null,
+    oneWayTollAuto: rt.oneWayToll == null
+  };
+}
+function roundTripSleepEstimate(values) {
+  var params = settings.params;
+  var counts = sleepLegCounts(params);
+  var minutesPerPause = Math.round((params.sleepHours || 0) * 60);
+  var estimate = {
+    requested: !!params.sleepEnabled,
+    leg: params.sleepLeg || "andata",
+    outboundPauses: counts.outbound,
+    returnPauses: counts.return,
+    pauses: counts.total,
+    minutesPerPause: minutesPerPause,
+    kwhPerPause: 0, costPerPause: 0, addedMinutesPerPause: 0,
+    chargeMinutesPerPause: 0, dwellMinutesPerPause: 0,
+    normalChargeMinutesPerPause: 0,
+    source: "nessuna", outboundInserted: !!(plan && plan.sleep)
+  };
+  if (!counts.total) return estimate;
+  if (plan && plan.sleep) {
+    var stop = plan.stops.filter(function (s) { return s.isSleep; })[0];
+    var dwell = stop ? Math.max(0, (stop.stopMinutes || 0) -
+      (stop.extraMinutes || 0)) : minutesPerPause;
+    var normalCharge = plan.sleep.chargeMode === "ac"
+      ? chargingMinutes(Math.max(plan.sleep.arrivalSoc, 0),
+          plan.sleep.departureSoc, params.batteryKwh, CAR_MAX_DC_KW, false)
+      : stop ? stop.chargeMinutes : 0;
+    estimate.kwhPerPause = plan.sleep.kwh || 0;
+    estimate.costPerPause = plan.sleep.cost || 0;
+    estimate.chargeMinutesPerPause = stop ? stop.chargeMinutes : normalCharge;
+    estimate.dwellMinutesPerPause = dwell;
+    estimate.normalChargeMinutesPerPause = normalCharge;
+    estimate.addedMinutesPerPause = Math.max(0, dwell - normalCharge);
+    estimate.source = counts.return && counts.outbound
+      ? "piano andata + ritorno speculare"
+      : "piano andata";
+    return estimate;
+  }
+  // Solo ritorno (o andata selezionata ma non inserita dal criterio): stima
+  // speculare dichiarata, senza inventare una sosta. Arrivo alla pausa al
+  // minimo scelto e risveglio al target limitato alla ricarica consigliata.
+  var arrivalSoc = clamp(params.minSoc || 0, 0, 100);
+  var targetSoc = clamp(Math.min(params.sleepTargetSoc || 80,
+    params.maxChargeSoc || 80), arrivalSoc, 100);
+  if (params.sleepChargeMode !== "none") {
+    estimate.kwhPerPause = Math.max(0, targetSoc - arrivalSoc) / 100 *
+      values.batteryKwh * CHARGING_LOSS_FACTOR;
+    if (params.sleepChargeMode === "ac") {
+      estimate.kwhPerPause = Math.min(estimate.kwhPerPause,
+        sleepAcPowerUseful(params) * (params.sleepHours || 0));
+    }
+    var unitPrice = params.sleepPrice != null
+      ? params.sleepPrice : values.publicPrice;
+    estimate.costPerPause = estimate.kwhPerPause * unitPrice;
+  }
+  var normalMinutes = chargingMinutes(arrivalSoc, targetSoc,
+    values.batteryKwh, CAR_MAX_DC_KW, false);
+  var dwellMinutes = params.sleepChargeMode === "none"
+    ? normalMinutes + minutesPerPause
+    : Math.max(minutesPerPause, normalMinutes);
+  estimate.chargeMinutesPerPause = params.sleepChargeMode === "ac"
+    ? Math.min(minutesPerPause, chargingMinutes(arrivalSoc, targetSoc,
+        values.batteryKwh, sleepAcPowerUseful(params), true))
+    : normalMinutes;
+  estimate.dwellMinutesPerPause = dwellMinutes;
+  estimate.normalChargeMinutesPerPause = normalMinutes;
+  estimate.addedMinutesPerPause = Math.max(0, dwellMinutes - normalMinutes);
+  estimate.source = counts.return && !counts.outbound
+    ? "stima speculare ritorno"
+    : "stima: pausa andata non inserita dal criterio";
+  return estimate;
+}
+function isNightClock(clock) {
+  if (!/^\d{2}:\d{2}$/.test(clock || "")) return false;
+  var minutes = parseClock(clock);
+  return minutes >= 22 * 60 || minutes < 5 * 60;
+}
+
 // Raccomandazione tempo contro costo tra le ipotesi fattibili. Il valore del
 // tempo è un'ipotesi dichiarata (15 €/ora): il punteggio è costo stimato più
 // tempo valorizzato, così un'ipotesi che resta in autostrada e risparmia
@@ -3655,8 +4024,9 @@ function recommendPlan(plans) {
     (p.grandHigh > p.grandLow + 0.01
       ? " (intervallo " + fmtEur(p.grandLow) + "–" + fmtEur(p.grandHigh) + ")" : "") +
     ", " + p.stops.length + (p.stops.length === 1 ? " sosta" : " soste") +
-    (p.sleep ? ", sosta sonno " + fmtDuration(p.sleep.minutes) + " a " +
-      p.sleep.stopName : "") + ".";
+    (p.sleep ? ", sosta sonno in andata " + fmtDuration(p.sleep.minutes) + " a " +
+      p.sleep.stopName : p.sleepRequested && p.sleepLeg === "ritorno"
+        ? ", pausa sonno solo nel ritorno (riepilogo A+R)" : "") + ".";
   if (fastest === cheapest) {
     text += " È insieme la più veloce e la più economica tra le ipotesi fattibili.";
   } else {
@@ -3721,6 +4091,27 @@ function grandCostText(p) {
     ? "circa " + fmtEur(grand) + " (" + fmtEur(p.grandLow) + "–" +
       fmtEur(p.grandHigh) + ")"
     : fmtEur(grand);
+}
+function sleepLegNote(p, params) {
+  if (!params.sleepEnabled) return "";
+  var duration = fmtDuration((params.sleepHours || 0) * 60);
+  if (params.sleepLeg === "ritorno") {
+    return "Pausa sonno solo ritorno: " + duration +
+      ", ricarica " + (params.sleepChargeMode === "none"
+        ? "nessuna durante il sonno"
+        : params.sleepChargeMode === "ac" ? "AC durante il sonno"
+        : "DC dentro la durata sonno") +
+      ". Non è inserita in questa andata; è conteggiata sulla tratta speculare " +
+      "nel riepilogo andata e ritorno se attivo. GPX/calendario riguardano " +
+      "la tratta di andata pianificata.";
+  }
+  if (params.sleepLeg === "entrambe") {
+    return "Pausa sonno andata e ritorno: " + duration +
+      " per tratta. Quella di andata è nel piano qui sotto; la seconda, " +
+      "speculare nel ritorno, è conteggiata nel riepilogo andata e ritorno " +
+      "se attivo e non è un waypoint/evento GPX/calendario dell'andata.";
+  }
+  return "Pausa sonno solo andata: " + duration + ".";
 }
 function itineraryText(p, params) {
   var lines = [
@@ -3795,6 +4186,7 @@ function itineraryText(p, params) {
         fmtDuration(p.sleep.extraMinutes) + " prima (stima: fasce e soste " +
         "potrebbero cambiare, usa il confronto in app)."
       : ""),
+    sleepLegNote(p, params),
     ""
   ].filter(function (line) { return line !== ""; });
   p.legs.forEach(function (leg, i) {
@@ -3883,7 +4275,9 @@ function buildGpx(p, params) {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="Pianificatore Supercharger ë-C4 X" ' +
       'xmlns="http://www.topografix.com/GPX/1/1">',
-    "  <metadata><name>" + xmlEscape(name) + "</name><time>" +
+    "  <metadata><name>" + xmlEscape(name) + "</name><desc>" +
+      xmlEscape("Tratta di andata pianificata. " + sleepLegNote(p, params)) +
+      "</desc><time>" +
       new Date(p.departureEpoch || Date.now()).toISOString() + "</time></metadata>"
   ];
   function waypoint(lat, lng, wname, desc) {
@@ -3993,7 +4387,8 @@ function buildIcs(p, params) {
     "Arrivo a " + p.destination.label,
     "Batteria stimata circa " + fmtSoc(p.finalSoc) + "." +
     (p.destAc ? " AC a destinazione: " + fmt(p.destAc.kwh, 1) + " kWh in circa " +
-      fmtDuration(p.destAc.minutes) + " fino al " + fmtSoc(p.destAc.targetSoc) + "." : ""),
+      fmtDuration(p.destAc.minutes) + " fino al " + fmtSoc(p.destAc.targetSoc) + "." : "") +
+    (sleepLegNote(p, params) ? " " + sleepLegNote(p, params) : ""),
     p.destination.label);
   lines.push("END:VCALENDAR");
   var folded = [];
@@ -4030,6 +4425,343 @@ function showError(text) {
 }
 
 // --- Rendering del piano ------------------------------------------------------
+function addDaysToDateStr(dateStr, days) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || "")) return "";
+  var parts = dateStr.split("-").map(Number);
+  var d = new Date(parts[0], parts[1] - 1, parts[2] + days);
+  return localDateStr(d);
+}
+function clockPlusMinutes(dateStr, clock, minutes) {
+  var total = parseClock(clock || "00:00") + Math.round(minutes || 0);
+  var dayOffset = Math.floor(total / 1440);
+  return {
+    clock: fmtClock(total),
+    dayOffset: dayOffset,
+    dateStr: dateStr ? addDaysToDateStr(dateStr, dayOffset) : ""
+  };
+}
+function dateClockLabel(dateStr, clock, dayOffset) {
+  return (dateStr ? fmtDateShort(dateStr) + " " : "") + clock +
+    (!dateStr && dayOffset ? " (" + (dayOffset > 0 ? "+" : "") +
+      dayOffset + (Math.abs(dayOffset) === 1 ? " giorno" : " giorni") + ")" : "");
+}
+function renderRoundTrip() {
+  var section = $("roundtrip-section");
+  if (!section || !settings.roundTrip) return;
+  var values = roundTripValues();
+  var params = settings.params;
+  $("rt-enabled").checked = values.enabled;
+  $("rt-body").hidden = !values.enabled;
+  var offNote = $("rt-off-note");
+  if (!values.enabled) {
+    offNote.textContent = params.sleepLeg === "ritorno" ||
+        params.sleepLeg === "entrambe"
+      ? "Andata e ritorno disattivo: il piano di andata non cambia. La pausa sonno «" +
+        SLEEP_LEG_LABEL[params.sleepLeg] + "» resta salvata e si applica al ritorno " +
+        "quando attivi «Calcola andata e ritorno»."
+      : "Spunta «Calcola andata e ritorno» per vedere totale, costi e consumi " +
+        "delle due tratte. Il piano di andata qui sopra non viene modificato.";
+    offNote.hidden = false;
+    return;
+  }
+  offNote.hidden = true;
+  function setValue(id, value) {
+    var el = $(id);
+    if (el && document.activeElement !== el) {
+      el.value = value == null ? "" : value;
+    }
+  }
+  setValue("rt-return-date", values.returnDepartureDate);
+  setValue("rt-return-time", values.returnDepartureTime);
+  setValue("rt-oneway-km", values.oneWayKm == null ? "" : r1(values.oneWayKm));
+  setValue("rt-extra-km", values.extraKm);
+  setValue("rt-consumption", values.consumptionKwh100);
+  setValue("rt-battery", values.batteryKwh);
+  setValue("rt-start-soc", values.startSoc);
+  setValue("rt-home-arrival-soc", values.homeArrivalSoc);
+  setValue("rt-home-price", values.homePrice);
+  setValue("rt-public-price", values.publicPrice);
+  setValue("rt-oneway-toll", values.oneWayToll == null ? "" : r2(values.oneWayToll));
+  $("rt-outbound-time").textContent = params.departureTime;
+  $("rt-outbound-date").textContent = plan && plan.departureDate
+    ? "· " + fmtDateShort(plan.departureDate)
+    : params.departureDate ? "· " + fmtDateShort(params.departureDate) : "";
+  var autoParts = [];
+  if (values.oneWayKmAuto) autoParts.push("km dal viaggio corrente");
+  if (values.oneWayTollAuto) autoParts.push("pedaggi dalla stima corrente");
+  if (values.consumptionAuto) autoParts.push("consumo dal parametro corrente");
+  if (values.batteryAuto) autoParts.push("batteria dal parametro corrente");
+  if (values.startSocAuto) autoParts.push("SoC partenza dal parametro corrente");
+  $("rt-auto-note").textContent = autoParts.length
+    ? "Automatici finché non li modifichi: " + autoParts.join(", ") + "."
+    : "Valori tuoi salvati in questa sezione.";
+
+  var sleep = roundTripSleepEstimate(values);
+  var resultBox = $("rt-result");
+  if (values.oneWayKm == null || values.oneWayToll == null) {
+    $("rt-outbound-arrival").textContent = plan
+      ? "Arrivo stimato " + plan.arrivalClock + " · durata " +
+        fmtDuration(plan.totalMinutes) + " (stima piano andata)"
+      : "Arrivo stimato disponibile dopo il calcolo del viaggio.";
+    $("rt-return-arrival").textContent =
+      "Arrivo a casa stimato disponibile dopo il calcolo del viaggio.";
+    resultBox.innerHTML = '<p class="alert alert-warn">Servono km e pedaggi di ' +
+      "sola andata: aspetta il calcolo del viaggio oppure scrivili qui sopra. " +
+      "Il totale andata e ritorno non viene inventato senza questi dati.</p>";
+    return;
+  }
+  var calc = calculateRoundTrip({
+    oneWayKm: values.oneWayKm, extraKm: values.extraKm,
+    consumptionKwh100: values.consumptionKwh100,
+    batteryKwh: values.batteryKwh, startSoc: values.startSoc,
+    homeArrivalSoc: values.homeArrivalSoc, homePrice: values.homePrice,
+    publicPrice: values.publicPrice, oneWayToll: values.oneWayToll,
+    sleep: sleep
+  });
+
+  // Tempi prospettici: andata dal piano selezionato, ritorno speculare.
+  var time = null;
+  if (plan) {
+    var sleepStop = plan.stops.filter(function (s) { return s.isSleep; })[0];
+    var baseCharge = plan.chargeMinutes;
+    if (plan.sleep && sleepStop) {
+      baseCharge = plan.chargeMinutes - sleepStop.chargeMinutes +
+        sleep.normalChargeMinutesPerPause;
+    }
+    function legTime(pauses) {
+      var charge = baseCharge + (pauses
+        ? sleep.chargeMinutesPerPause - sleep.normalChargeMinutesPerPause : 0);
+      var sleepBeyond = pauses
+        ? Math.max(0, sleep.dwellMinutesPerPause -
+            sleep.chargeMinutesPerPause) : 0;
+      var total = plan.driveMinutes + charge + plan.extraMinutes + sleepBeyond;
+      return { drive: plan.driveMinutes, charge: charge,
+               extra: plan.extraMinutes, sleepBeyond: sleepBeyond,
+               total: total };
+    }
+    var outboundTime = legTime(sleep.outboundPauses);
+    var returnTime = legTime(sleep.returnPauses);
+    var extraDriveMinutes = values.extraKm > 0 && plan.totalKm > 0
+      ? values.extraKm * Math.max(plan.driveMinutes, 1) / plan.totalKm : 0;
+    var outboundDepartureDate = plan.departureDate || params.departureDate || "";
+    var outboundArrival = sleep.outboundPauses && !plan.sleep
+      ? clockPlusMinutes(outboundDepartureDate, params.departureTime,
+          outboundTime.total)
+      : { clock: plan.arrivalClock, dateStr: plan.arrivalDate || "",
+          dayOffset: 0 };
+    var returnArrival = clockPlusMinutes(values.returnDepartureDate,
+      values.returnDepartureTime, returnTime.total);
+    time = {
+      outbound: outboundTime, returnLeg: returnTime,
+      extraDriveMinutes: extraDriveMinutes,
+      total: outboundTime.total + returnTime.total + extraDriveMinutes,
+      outboundDepartureDate: outboundDepartureDate,
+      outboundArrival: outboundArrival,
+      returnArrival: returnArrival
+    };
+    $("rt-outbound-arrival").textContent = "Arrivo stimato " +
+      dateClockLabel(outboundArrival.dateStr, outboundArrival.clock,
+        outboundArrival.dayOffset) + " · durata " +
+      fmtDuration(outboundTime.total) + " (stima piano andata)";
+    $("rt-return-arrival").textContent = "Arrivo a casa stimato " +
+      dateClockLabel(returnArrival.dateStr, returnArrival.clock,
+        returnArrival.dayOffset) + " · durata " +
+      fmtDuration(returnTime.total) + " (stima speculare, non live)";
+  } else {
+    $("rt-outbound-arrival").textContent =
+      "Arrivo stimato disponibile dopo il calcolo del viaggio.";
+    $("rt-return-arrival").textContent =
+      "Arrivo a casa stimato disponibile dopo il calcolo del viaggio.";
+  }
+
+  var nightNotes = [];
+  if (time) {
+    var outboundNight = isNightClock(params.departureTime) ||
+      isNightClock(time.outboundArrival.clock);
+    var returnNight = isNightClock(values.returnDepartureTime) ||
+      isNightClock(time.returnArrival.clock);
+    if (outboundNight && !sleep.outboundPauses) {
+      nightNotes.push("Andata: tratta notturna: valuta pausa sonno " +
+        "(suggerimento soltanto, non la attivo da sola).");
+    }
+    if (returnNight && !sleep.returnPauses) {
+      nightNotes.push("Ritorno: tratta notturna: valuta pausa sonno " +
+        "(suggerimento soltanto, non la attivo da sola).");
+    }
+    if (returnNight && sleep.returnPauses) {
+      nightNotes.push("Ritorno notturno: pausa sonno già selezionata per il ritorno.");
+    }
+    if (outboundNight && sleep.outboundPauses) {
+      nightNotes.push("Andata notturna: pausa sonno già selezionata per l'andata.");
+    }
+  }
+
+  function sleepCostFor(pauses) {
+    return calc.sleepPauses > 0
+      ? calc.sleepCost * pauses / calc.sleepPauses : 0;
+  }
+  function legRows(label, routeLabel, departureLabel, arrivalLabel, legTimeInfo,
+                   pauses, legCalc, sleepDetail) {
+    var rows = "<div><dt><strong>" + esc(label) + "</strong> " +
+      esc(routeLabel) + "</dt><dd>" + esc(departureLabel) + " → " +
+      esc(arrivalLabel) + "</dd></div>";
+    if (legTimeInfo) {
+      rows += "<div><dt>" + esc(label) + " tempi</dt><dd>guida " +
+        fmtDuration(legTimeInfo.drive) + " · ricarica " +
+        fmtDuration(legTimeInfo.charge) + " · extra soste " +
+        fmtDuration(legTimeInfo.extra) + " · sonno oltre ricarica " +
+        fmtDuration(legTimeInfo.sleepBeyond) + " · totale " +
+        fmtDuration(legTimeInfo.total) + "</dd></div>";
+    }
+    rows += "<div><dt>" + esc(label) + " pause</dt><dd>" +
+      (plan ? plan.stops.length + (plan.stops.length === 1
+        ? " sosta ricarica" : " soste ricarica") : "soste da calcolare") +
+      " · " + pauses + (pauses === 1 ? " pausa sonno" : " pause sonno") +
+      (pauses ? " da " + fmtDuration(sleep.minutesPerPause) : "") +
+      (sleepDetail ? " · " + esc(sleepDetail) : "") + "</dd></div>";
+    rows += "<div><dt>" + esc(label) + " km / consumi / costi</dt><dd>" +
+      fmtKm(legCalc.km) + " · " + fmt(legCalc.kwh, 2) + " kWh consumati · energia " +
+      fmtEur(legCalc.energyCost) + " · pedaggi " + fmtEur(legCalc.tollCost) +
+      " · totale " + fmtEur(legCalc.totalCost) +
+      (pauses && calc.sleepCost > 0
+        ? " (di cui ricarica sonno " + fmtEur(sleepCostFor(pauses)) +
+          ", già inclusa)" : "") + "</dd></div>";
+    return rows;
+  }
+  var outboundSleepDetail = !sleep.outboundPauses ? ""
+    : plan && plan.sleep
+      ? (plan.sleep.placeName || plan.sleep.stopName) + ", " +
+        plan.sleep.arrivalClock + "–" + plan.sleep.departureClock +
+        (plan.sleep.departureDate !== plan.sleep.arrivalDate
+          ? " del " + fmtDateShort(plan.sleep.departureDate) : "")
+      : "selezionata ma non inserita nel piano andata dal criterio attuale";
+  var returnSleepDetail = !sleep.returnPauses ? ""
+    : "stima speculare, luogo/orario da definire nel piano di ritorno";
+  var prospective = "";
+  if (time) {
+    prospective =
+      legRows("Andata", settings.origin.label + " → " + settings.destination.label,
+        dateClockLabel(time.outboundDepartureDate, params.departureTime, 0),
+        dateClockLabel(time.outboundArrival.dateStr,
+          time.outboundArrival.clock, time.outboundArrival.dayOffset),
+        time.outbound, sleep.outboundPauses, calc.outbound,
+        outboundSleepDetail) +
+      (values.extraKm > 0
+        ? "<div><dt>Extra a destinazione</dt><dd>" + fmtKm(calc.extra.km) +
+          " · " + fmt(calc.extra.kwh, 2) + " kWh · energia " +
+          fmtEur(calc.extra.energyCost) + " · guida stimata " +
+          fmtDuration(time.extraDriveMinutes) + " · totale " +
+          fmtEur(calc.extra.totalCost) + "</dd></div>" : "") +
+      legRows("Ritorno", settings.destination.label + " → " +
+          settings.origin.label + " (stima speculare)",
+        dateClockLabel(values.returnDepartureDate,
+          values.returnDepartureTime, 0),
+        dateClockLabel(time.returnArrival.dateStr,
+          time.returnArrival.clock, time.returnArrival.dayOffset),
+        time.returnLeg, sleep.returnPauses, calc.returnLeg,
+        returnSleepDetail) +
+      '<div class="total"><dt>Totale andata + ritorno</dt><dd>' +
+        fmtKm(calc.totalKm) + " · " + fmt(calc.consumedKwh, 2) +
+        " kWh consumati · tempo " + fmtDuration(time.total) +
+        " · energia " + fmtEur(calc.energyCost) + " · pedaggi " +
+        fmtEur(calc.tollTotal) + " · totale " + fmtEur(calc.totalCost) +
+        "</dd></div>";
+  }
+
+  var sleepRow = "";
+  if (sleep.requested) {
+    sleepRow = "<div><dt>Pausa sonno " + esc(SLEEP_LEG_LABEL[sleep.leg]) +
+      "</dt><dd>" + sleep.outboundPauses + " in andata · " +
+      sleep.returnPauses + " nel ritorno · " + calc.sleepPauses +
+      (calc.sleepPauses === 1 ? " pausa" : " pause") + " · sonno totale " +
+      fmtDuration(calc.sleepMinutes) + " · tempo viaggio aggiunto circa " +
+      fmtDuration(calc.sleepAddedMinutes) + "</dd></div>" +
+      "<div><dt>Ricarica durante il sonno</dt><dd>" +
+      (params.sleepChargeMode === "none"
+        ? "nessuna durante il sonno"
+        : fmt(calc.sleepKwh, 2) + " kWh · " + fmtEur(calc.sleepCost) +
+          " conteggiata " + (calc.sleepPauses === 2 ? "due volte" : "una volta") +
+          " come quota degli acquisti fuori casa, già inclusa nell'energia") +
+      " · " + esc(sleep.source) + "</dd></div>";
+  } else {
+    sleepRow = "<div><dt>Pausa sonno</dt><dd>non attiva · scelta tratta salvata: " +
+      esc(SLEEP_LEG_LABEL[sleep.leg]) + "</dd></div>";
+  }
+
+  resultBox.innerHTML =
+    '<div class="rt-total">' +
+      '<div class="box"><div class="k">Totale andata e ritorno</div>' +
+        '<div class="v num">' + fmtEur(calc.totalCost) + "</div>" +
+        '<div class="s num">energia ' + fmtEur(calc.energyCost) +
+          " + pedaggi " + fmtEur(calc.tollTotal) + "</div></div>" +
+      '<div class="box"><div class="k">Costo per 100 km</div>' +
+        '<div class="v num">' + fmtEur(calc.costPer100Km) + "</div>" +
+        '<div class="s num">' + fmtKm(calc.totalKm) + " · " +
+          fmt(calc.consumedKwh, 2) + " kWh consumati</div></div>" +
+    "</div>" +
+    (nightNotes.length
+      ? '<p class="alert alert-warn">' + nightNotes.map(esc).join("<br>") + "</p>"
+      : "") +
+    '<div class="extras"><p class="subhead" style="margin-top:1rem">' +
+      "Prospetto per tratta (stima, non dato live)</p><dl class=\"num\">" +
+      prospective + sleepRow + "</dl>" +
+      '<p class="subhead" style="margin-top:1rem">Come è calcolata l\'energia</p>' +
+      '<dl class="num">' +
+      "<div><dt>Km totali</dt><dd>2 × " + fmtKm(values.oneWayKm) +
+        (values.extraKm > 0 ? " + " + fmtKm(values.extraKm) + " extra" : "") +
+        " = " + fmtKm(calc.totalKm) + "</dd></div>" +
+      "<div><dt>Energia consumata</dt><dd>" + fmtKm(calc.totalKm) + " × " +
+        fmt(values.consumptionKwh100, 1) + " kWh/100 km = " +
+        fmt(calc.consumedKwh, 2) + " kWh</dd></div>" +
+      "<div><dt>Energia iniziale da casa</dt><dd>" + fmt(values.batteryKwh, 1) +
+        " kWh × " + fmtSoc(values.startSoc) + " = " +
+        fmt(calc.initialKwh, 2) + " kWh</dd></div>" +
+      "<div><dt>Residuo finale desiderato</dt><dd>" + fmt(values.batteryKwh, 1) +
+        " kWh × " + fmtSoc(values.homeArrivalSoc) + " = " +
+        fmt(calc.desiredFinalKwh, 2) + " kWh</dd></div>" +
+      "<div><dt>Da acquistare fuori casa</dt><dd>" +
+        (calc.publicKwh > 0
+          ? fmt(calc.publicKwh, 2) + " kWh × " + fmt(values.publicPrice, 2) +
+            " €/kWh = " + fmtEur(calc.publicCost)
+          : "0,00 kWh · nessun acquisto pubblico necessario") + "</dd></div>" +
+      "<div><dt>Energia netta da casa</dt><dd>" + fmt(calc.homeNetKwh, 2) +
+        " kWh × " + fmt(values.homePrice, 2) + " €/kWh = " +
+        fmtEur(calc.homeCost) +
+        (calc.homeNetKwh < 0
+          ? " (credito: residuo finale maggiore dell'energia iniziale)" : "") +
+        "</dd></div>" +
+      (Math.abs(calc.sleepAdjustment) > 0.005
+        ? "<div><dt>Correzione prezzo ricarica sonno</dt><dd>" +
+          fmtEur(calc.sleepAdjustment) +
+          " (quota sonno già inclusa, non sommata due volte)</dd></div>" : "") +
+      "<div><dt>Costo energia totale</dt><dd>" + fmtEur(calc.energyCost) +
+        " · " + fmtEur(calc.energyPer100Km) + "/100 km</dd></div>" +
+      "<div><dt>Pedaggi andata e ritorno</dt><dd>2 × " +
+        fmtEur(values.oneWayToll) + " = " + fmtEur(calc.tollTotal) + "</dd></div>" +
+      '<div class="total"><dt>Totale viaggio andata e ritorno</dt><dd>' +
+        fmtEur(calc.totalCost) + " · " + fmtEur(calc.costPer100Km) +
+        "/100 km</dd></div>" +
+      "</dl></div>" +
+    '<p class="muted small" style="margin:.6rem 0 0">Arrivo a casa stimato con circa ' +
+      fmtSoc(calc.actualFinalSoc) + " di batteria (" +
+      fmt(calc.actualFinalKwh, 2) + " kWh" +
+      (calc.publicKwh === 0 && calc.actualFinalKwh > calc.desiredFinalKwh + 0.01
+        ? ", sopra il residuo desiderato perché non serve comprare fuori" : "") +
+      "). Energia per tratta ripartita al costo medio dell'energia del viaggio, " +
+      "così andata + extra + ritorno sommano al totale. Il ritorno è una stima " +
+      "speculare (stessi km, pedaggi, guida e soste dell'andata, pausa sonno secondo " +
+      "il selettore), non un percorso B→A ricalcolato né traffico live." +
+      (plan && Math.abs(values.oneWayKm - plan.totalKm) > 0.05
+        ? " Km manuali diversi dal piano selezionato: costi/consumi usano i km " +
+          "qui sopra, tempi e soste restano quelli del piano di andata."
+        : "") +
+      (sleep.returnPauses
+        ? " GPX e calendario riguardano la tratta di andata pianificata; la pausa " +
+          "di ritorno è dichiarata qui e nell'itinerario copiato, senza inventare " +
+          "un evento con data non definita."
+        : "") + "</p>";
+}
+
 // --- Confronto delle tre ipotesi ---------------------------------------------
 function renderComparison() {
   var box = $("comparison");
@@ -4066,9 +4798,14 @@ function renderComparison() {
         "<div><dt>Soste ricarica</dt><dd>" + p.stops.length + " · " +
           fmtDuration(p.chargeMinutes + p.extraMinutes +
             (p.sleepExtraMinutes || 0)) + "</dd></div>" +
-        (p.sleep
-          ? "<div><dt>Sosta sonno</dt><dd>" + fmtDuration(p.sleep.minutes) +
-            " · " + esc(p.sleep.stopName) + "</dd></div>" : "") +
+        (p.sleepRequested
+          ? "<div><dt>Pausa sonno</dt><dd>" +
+            esc(SLEEP_LEG_LABEL[p.sleepLeg || "andata"]) + " · " +
+            fmtDuration((params.sleepHours || 0) * 60) +
+            (p.sleep ? " · andata a " + esc(p.sleep.stopName)
+              : p.sleepLeg === "ritorno" ? " · non in andata"
+              : " · andata non inserita dal criterio") +
+            "</dd></div>" : "") +
         "<div><dt>Deviazioni soste</dt><dd>circa " + fmt(detourKm, 1) + " km</dd></div>" +
         "<div><dt>Energia</dt><dd>" + fmt(p.totalKwh, 1) + " kWh</dd></div>" +
         "<div><dt>Ricariche</dt><dd>" + esc(costText(p)) + "</dd></div>" +
@@ -4289,8 +5026,17 @@ function renderTripExtras() {
       ". Senza sonno, a parità di soste, arrivo circa " +
       fmtDuration(sl.extraMinutes) + " prima: usa il confronto esatto qui sotto " +
       "per soste, fasce e costi ricalcolati.</p>";
+  } else if (plan.sleepRequested && plan.sleepLeg === "ritorno") {
+    rows += "<div><dt>Pausa sonno solo ritorno</dt><dd>" +
+      fmtDuration((params.sleepHours || 0) * 60) +
+      " · non inserita in andata, conteggiata nel riepilogo A+R</dd></div>";
   } else if (plan.sleepEnabled) {
-    rows += "<div><dt>Sosta sonno</dt><dd>attiva ma non inserita in questa ipotesi</dd></div>";
+    rows += "<div><dt>Sosta sonno andata</dt><dd>attiva ma non inserita in questa ipotesi</dd></div>";
+  }
+  if (plan.sleep && plan.sleepLeg === "entrambe") {
+    rows += "<div><dt>Pausa sonno ritorno</dt><dd>" +
+      fmtDuration(plan.sleep.minutes) +
+      " · seconda pausa speculare nel riepilogo A+R</dd></div>";
   }
   if (plan.destAc) {
     var d = plan.destAc;
@@ -4392,8 +5138,10 @@ function renderTripExtras() {
     var sMode = params.chargerMode || "tesla";
     var sPlan = sAlt.plans[sMode] || sAlt.plans.tesla;
     if (sPlan) {
-      var withLabel = plan.sleepEnabled ? "Con sosta sonno (attuale)" : "Senza sonno (attuale)";
-      var withoutLabel = plan.sleepEnabled ? "Senza sosta sonno" : "Con sosta sonno";
+      var withLabel = plan.sleep ? "Con sonno in andata (attuale)"
+        : "Senza sonno in andata (attuale)";
+      var withoutLabel = sPlan.sleep ? "Con sonno in andata"
+        : "Senza sonno in andata";
       function sleepRow(label, pp) {
         return "<div><dt>" + label + "</dt><dd>" + fmtDuration(pp.totalMinutes) +
           " · arrivo " +
@@ -4434,8 +5182,8 @@ function renderTripExtras() {
     '<button id="sleep-compare-btn" type="button" class="btn"' +
     (sleepCompareState.loading ? " disabled" : "") + ">" +
     (sleepCompareState.loading ? "Calcolo confronto sonno…"
-      : plan.sleepEnabled ? "Confronta senza sosta sonno"
-      : "Confronta con sosta sonno") + "</button></div>" +
+      : plan.sleepEnabled ? "Confronta senza sonno in andata"
+      : "Confronta con sonno in andata") + "</button></div>" +
     (sleepHtml ? '<dl class="num">' + sleepHtml + "</dl>" : "") +
     "</section>";
   var btn = $("alt-route-btn");
@@ -4464,7 +5212,15 @@ function renderTripExtras() {
     sleepCompareState = { key: key, loading: true, result: null, error: "" };
     renderTripExtras();
     var flipped = clone(settings);
-    flipped.params.sleepEnabled = !settings.params.sleepEnabled;
+    if (settings.params.sleepEnabled &&
+        settings.params.sleepLeg !== "ritorno") {
+      flipped.params.sleepEnabled = false;
+    } else {
+      // Confronto sempre sulla tratta di andata, senza cambiare la scelta
+      // salvata (per esempio Solo ritorno resta Solo ritorno).
+      flipped.params.sleepEnabled = true;
+      flipped.params.sleepLeg = "andata";
+    }
     flipped.calibrationSessions = clone(calibrationSessions);
     planAll(flipped, null).then(function (result) {
       if (sleepCompareState.key !== key) return;
@@ -4590,23 +5346,49 @@ function renderSleepControls() {
         : "");
     select.value = chosen;
   }
+  var legSelect = $("sleep-leg");
+  if (legSelect && document.activeElement !== legSelect) {
+    legSelect.value = settings.params.sleepLeg || "andata";
+  }
   var note = $("sleep-note");
   if (note) {
     var params = settings.params;
-    note.textContent = !params.sleepEnabled
-      ? "Disattivata: i piani esistenti non cambiano. Ti avviso solo se il totale supera " +
-        fmt(params.sleepSuggestThresholdHours, 1) + " ore."
-      : plan && plan.sleep
-        ? "Nel piano attuale: sonno " + fmtDuration(plan.sleep.minutes) + " a " +
-          (plan.sleep.placeName || plan.sleep.stopName) + ", ripartenza " +
-          plan.sleep.departureClock +
-          (plan.sleep.departureDate !== plan.sleep.arrivalDate
-            ? " del " + fmtDateShort(plan.sleep.departureDate) : "") +
-          ", arrivo " + plan.arrivalClock +
-          (plan.arrivalDate !== plan.departureDate
-            ? " del " + fmtDateShort(plan.arrivalDate) : "") + "."
-        : "Attiva: verrà inserita alla prima sosta ricarica che raggiunge il criterio, " +
-          "oppure alla sosta forzata se la scegli.";
+    var rtEnabled = !!(settings.roundTrip && settings.roundTrip.enabled);
+    if (!params.sleepEnabled) {
+      note.textContent = "Disattivata: i piani esistenti non cambiano. Tratta " +
+        "salvata: " + SLEEP_LEG_LABEL[params.sleepLeg || "andata"] +
+        ". Ti avviso solo se il totale supera " +
+        fmt(params.sleepSuggestThresholdHours, 1) + " ore.";
+    } else if (params.sleepLeg === "ritorno") {
+      note.textContent = "Solo ritorno: nessuna pausa sonno nel piano di andata. " +
+        (rtEnabled
+          ? "Nel riepilogo andata e ritorno è conteggiata una volta sulla tratta " +
+            "speculare di ritorno, con durata e ricarica sonno dichiarate."
+          : "La scelta resta salvata e si applica quando attivi «Calcola andata e ritorno».");
+    } else if (plan && plan.sleep) {
+      note.textContent = "Nel piano di andata: sonno " +
+        fmtDuration(plan.sleep.minutes) + " a " +
+        (plan.sleep.placeName || plan.sleep.stopName) + ", ripartenza " +
+        plan.sleep.departureClock +
+        (plan.sleep.departureDate !== plan.sleep.arrivalDate
+          ? " del " + fmtDateShort(plan.sleep.departureDate) : "") +
+        ", arrivo " + plan.arrivalClock +
+        (plan.arrivalDate !== plan.departureDate
+          ? " del " + fmtDateShort(plan.arrivalDate) : "") + "." +
+        (params.sleepLeg === "entrambe"
+          ? (rtEnabled
+              ? " Seconda pausa speculare conteggiata nel ritorno del riepilogo A+R."
+              : " Seconda pausa nel ritorno quando attivi «Calcola andata e ritorno».")
+          : "");
+    } else {
+      note.textContent = "Attiva per l'andata: verrà inserita alla prima sosta " +
+        "ricarica che raggiunge il criterio, oppure alla sosta forzata se la scegli." +
+        (params.sleepLeg === "entrambe"
+          ? (rtEnabled
+              ? " La seconda pausa è conteggiata nel ritorno del riepilogo A+R."
+              : " La seconda pausa nel ritorno si applica quando attivi A+R.")
+          : "");
+    }
   }
 }
 
@@ -4782,10 +5564,14 @@ function renderSummary() {
         ? "il <strong>" + esc(fmtDateShort(plan.arrivalDate)) + "</strong> " : "") +
       'alle <strong class="num">' + esc(plan.arrivalClock) + "</strong>" +
       (plan.sleep
-        ? ", con sosta sonno di <strong>" + fmtDuration(plan.sleep.minutes) +
+        ? ", con sosta sonno in andata di <strong>" + fmtDuration(plan.sleep.minutes) +
           "</strong> a <strong>" + esc(plan.sleep.placeName || plan.sleep.stopName) +
-          "</strong>"
-        : "") +
+          "</strong>" +
+          (plan.sleepLeg === "entrambe"
+            ? " e seconda pausa speculare nel ritorno del riepilogo A+R" : "")
+        : plan.sleepRequested && plan.sleepLeg === "ritorno"
+          ? ", <strong>senza pausa sonno in andata</strong> (solo ritorno nel riepilogo A+R)"
+          : "") +
       (plan.trafficDelayMinutes
         ? " con scenario traffico " +
           esc(TRAFFIC_LABEL[plan.trafficScenario] || "") + " (ipotesi, non live)"
@@ -5258,6 +6044,7 @@ function renderPlan() {
   renderComparison();
   renderSummary();
   renderTripExtras();
+  renderRoundTrip();
   renderTollCountries();
   renderSleepControls();
   renderOperatorPrices();
@@ -5471,6 +6258,8 @@ function updateParams(patch) {
   persistSettings();
   syncDerivedLabels();
   syncConditionNotes();
+  renderRoundTrip();
+  renderSleepControls();
   schedulePlan(false);
 }
 function syncDerivedLabels() {
@@ -5708,6 +6497,7 @@ function syncInputs() {
   $("weather-rain").value = settings.params.weatherManualRain != null
     ? settings.params.weatherManualRain : "";
   $("sleep-enabled").checked = settings.params.sleepEnabled;
+  $("sleep-leg").value = settings.params.sleepLeg || "andata";
   $("sleep-hours").value = settings.params.sleepHours;
   $("sleep-criterion").value = settings.params.sleepCriterion;
   $("sleep-after-drive").value = settings.params.sleepAfterDriveHours;
@@ -5739,6 +6529,7 @@ function syncInputs() {
   $("include-tesla-only").checked = settings.params.includeTeslaOnly;
   renderBands();
   syncDerivedLabels();
+  renderRoundTrip();
   renderCalibration();
   renderDestAcNearby();
   renderSavedTrips();
@@ -5791,7 +6582,83 @@ function wireControls() {
     });
   }
   bindCheck("toll-include", "includeTolls");
+  // Andata e ritorno indipendente: salva e ricalcola solo questa sezione,
+  // mai percorso/soste del piano di andata.
+  $("rt-enabled").addEventListener("change", function (e) {
+    settings.roundTrip.enabled = e.target.checked;
+    persistSettings();
+    renderRoundTrip();
+    renderSleepControls();
+  });
+  $("rt-return-date").addEventListener("change", function (e) {
+    settings.roundTrip.returnDepartureDate =
+      /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : "";
+    persistSettings();
+    renderRoundTrip();
+  });
+  $("rt-return-time").addEventListener("change", function (e) {
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(e.target.value)) {
+      settings.roundTrip.returnDepartureTime = e.target.value;
+      persistSettings();
+      renderRoundTrip();
+    }
+  });
+  [
+    ["rt-oneway-km", "oneWayKm", 0, 5000],
+    ["rt-extra-km", "extraKm", 0, 2000],
+    ["rt-consumption", "consumptionKwh100", 5, 45],
+    ["rt-battery", "batteryKwh", 20, 120],
+    ["rt-start-soc", "startSoc", 0, 100],
+    ["rt-home-arrival-soc", "homeArrivalSoc", 0, 100],
+    ["rt-home-price", "homePrice", 0, 2.5],
+    ["rt-public-price", "publicPrice", 0, 2.5],
+    ["rt-oneway-toll", "oneWayToll", 0, 1000]
+  ].forEach(function (field) {
+    var id = field[0], key = field[1], lo = field[2], hi = field[3];
+    $(id).addEventListener("input", function (e) {
+      var raw = String(e.target.value).trim();
+      if (raw === "") return;
+      var value = Number(raw.replace(",", "."));
+      if (!isFinite(value)) return;
+      settings.roundTrip[key] = clamp(value, lo, hi);
+      persistSettings();
+      renderRoundTrip();
+    });
+    $(id).addEventListener("change", function (e) {
+      var raw = String(e.target.value).trim();
+      var value = raw === "" ? null : Number(raw.replace(",", "."));
+      if (value == null || !isFinite(value)) {
+        // Vuoto sui campi automatici = torna al viaggio corrente; sugli altri
+        // ripristina il valore salvato.
+        if (["oneWayKm", "consumptionKwh100", "batteryKwh", "startSoc",
+             "oneWayToll"].indexOf(key) >= 0) {
+          settings.roundTrip[key] = null;
+          persistSettings();
+        }
+        renderRoundTrip();
+        return;
+      }
+      settings.roundTrip[key] = clamp(value, lo, hi);
+      persistSettings();
+      renderRoundTrip();
+    });
+  });
+  $("rt-use-current").addEventListener("click", function () {
+    settings.roundTrip.oneWayKm = null;
+    settings.roundTrip.consumptionKwh100 = null;
+    settings.roundTrip.batteryKwh = null;
+    settings.roundTrip.startSoc = null;
+    settings.roundTrip.oneWayToll = null;
+    persistSettings();
+    renderRoundTrip();
+    showNotice("Andata e ritorno: km, pedaggi e parametri dal viaggio corrente.");
+  });
   bindCheck("sleep-enabled", "sleepEnabled");
+  $("sleep-leg").addEventListener("change", function (e) {
+    if (SLEEP_LEGS.indexOf(e.target.value) >= 0) {
+      updateParams({ sleepLeg: e.target.value });
+    }
+  });
   bindNumber("sleep-hours", "sleepHours", 0.5, 16, false, false);
   $("sleep-criterion").addEventListener("change", function (e) {
     updateParams({ sleepCriterion: e.target.value });
@@ -6088,7 +6955,20 @@ window.SCX = {
   countryCodeAt: countryCodeAt, countryKmBreakdown: countryKmBreakdown,
   normalizeTollRules: normalizeTollRules,
   sleepDepartureTarget: sleepDepartureTarget,
-  recommendPlan: recommendPlan
+  recommendPlan: recommendPlan,
+  calculateRoundTrip: calculateRoundTrip,
+  normalizeRoundTrip: normalizeRoundTrip,
+  roundTripValues: roundTripValues,
+  roundTripSleepEstimate: roundTripSleepEstimate,
+  renderRoundTrip: renderRoundTrip,
+  sleepLegCounts: sleepLegCounts,
+  clockPlusMinutes: clockPlusMinutes,
+  isNightClock: isNightClock,
+  validChargerList: validChargerList,
+  accessDataSuspect: accessDataSuspect,
+  getState: function () {
+    return { settings: settings, plan: plan, comparison: comparison };
+  }
 };
 
 // --- Avvio ----------------------------------------------------------------------
