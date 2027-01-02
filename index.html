@@ -230,11 +230,16 @@ footer a{font-weight:600}
 .rt-leg .t{font-weight:800}
 .rt-leg .d{font-size:.86rem;color:var(--dim);margin-top:.15rem}
 @media (max-width:430px){.rt-legs{grid-template-columns:1fr}}
-/* Riepilogo fisso in alto, vantaggio abbonamento e schede in basso (v2.0) */
+/* Riepilogo fisso solo in Viaggio + scheda Riepilogo dedicata (v2.2) */
 main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .sticky-summary{position:sticky;top:.5rem;z-index:1000;background:var(--summary-bg);
   color:var(--summary-text);border:1px solid var(--summary-line);border-radius:1rem;
   padding:.65rem .8rem .75rem;box-shadow:0 12px 32px rgba(0,0,0,.24)}
+/* Il blocco fisso si vede solo nella prima scheda, Viaggio. */
+#sticky-summary{display:none}
+body[data-active-tab="viaggio"] #sticky-summary{display:block}
+/* Copia completa e non fissa nella scheda Riepilogo. */
+.summary-static{position:static;box-shadow:none}
 .sticky-route{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;
   font-weight:800;font-size:.92rem;line-height:1.25}
 .sticky-route span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -278,6 +283,12 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
   font-size:.86rem;font-weight:700;line-height:1.35}
 .sticky-roundtrip strong{font-family:"IBM Plex Mono",ui-monospace,monospace}
 #warnings{margin-top:.75rem}
+/* Nel Riepilogo gli avvisi sono già elencati tutti: niente doppione in alto. */
+body[data-active-tab="riepilogo"] #warnings{display:none}
+#summary-warnings:empty{display:none}
+.tab-footnotes:empty{display:none}
+.tab-footnotes{border-top:1px solid var(--border);padding-top:.85rem}
+#route-notice{margin-top:1rem}
 #warnings:empty{display:none}
 .tab-panels{margin-top:1rem}
 .tab-panel{margin:0;background:var(--surface);border:1px solid var(--border);
@@ -294,7 +305,7 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
 .subpanel{min-width:0}
 .subpanel+.subpanel{border-top:1px solid var(--border);padding-top:1.1rem}
 .panel-body h3{font-size:1.02rem;font-weight:800;margin:0;line-height:1.3}
-#summary,.stop-card{scroll-margin-top:16rem}
+#summary,.stop-card{scroll-margin-top:1rem}
 .plan-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .plan-actions .btn{flex:1 1 10rem;justify-content:center}
 .goto-export{justify-content:center;width:100%}
@@ -312,7 +323,7 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
 .tab-bar{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--surface);
   border-top:1px solid var(--border);box-shadow:0 -10px 28px rgba(0,0,0,.16);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-.tab-bar-inner{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;
+.tab-bar-inner{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.2rem;
   max-width:48rem;margin:0 auto;padding:.45rem .6rem .5rem}
 .tab-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.18rem;
   min-width:0;min-height:3.65rem;border-radius:.85rem;padding:.4rem .15rem;color:var(--dim);
@@ -345,18 +356,29 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
   .mode-grid button{padding:.6rem .45rem}
   .mode-grid .t{font-size:.84rem}
   .mode-grid .d{font-size:.66rem}
-  .tab-bar-inner{padding-left:.35rem;padding-right:.35rem}
-  .tab-btn{font-size:.72rem;min-height:3.5rem}
+  .tab-bar-inner{padding-left:.3rem;padding-right:.3rem}
+  .tab-btn{font-size:.66rem;min-height:3.5rem;padding:.4rem .05rem}
+  .tab-btn svg{width:1.3rem;height:1.3rem}
 }
 @media (max-width:350px){
   .sticky-v{font-size:.88rem}
   .sticky-sub-v{font-size:.86rem}
   .sticky-k{font-size:.57rem}
-  .tab-btn{font-size:.68rem}
+  .tab-btn{font-size:.6rem}
+}
+@media (max-width:430px) and (max-height:920px){
+  main{padding-top:.5rem}
+  #panel-viaggio .panel-head{padding-top:.7rem}
+  #panel-viaggio .panel-body{gap:.7rem;padding-top:.6rem}
+  #panel-viaggio .strategy button{padding:.55rem .65rem}
+  #panel-viaggio .strategy .d{font-size:.68rem;line-height:1.3}
+  #panel-viaggio .trip-times{margin-top:.55rem;gap:.45rem .6rem}
+  #panel-viaggio .trip-actions{margin-top:.55rem}
+  #plan-btn{min-height:3rem}
 }
 @media print{
   main{padding-bottom:1rem}
-  .sticky-summary{position:static;box-shadow:none}
+  #sticky-summary{display:none!important}
   .tab-bar{display:none}
   .tab-panel[hidden]{display:block!important}
   .tab-panel{break-inside:avoid;margin-bottom:1rem}
@@ -366,7 +388,7 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
 </head>
 <body>
 <main>
-  <div id="sticky-summary" class="sticky-summary" aria-label="Riepilogo viaggio sempre visibile">
+  <div id="sticky-summary" class="sticky-summary" aria-label="Riepilogo fisso del viaggio, solo nella scheda Viaggio">
     <div class="sticky-route">
       <span id="sticky-route">Occhiobello → Roma</span>
       <span id="sticky-status">Calcolo in corso…</span>
@@ -426,8 +448,8 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
     <div id="sticky-roundtrip" class="sticky-roundtrip" hidden></div>
   </div>
   <p id="notice" class="notice" role="status" hidden></p>
-  <p id="plan-error" class="alert alert-bad" role="alert" hidden></p>
   <div id="warnings"></div>
+  <p id="plan-error" class="alert alert-bad" role="alert" hidden></p>
 
   <div class="tab-panels">
     <section class="tab-panel" id="panel-viaggio" data-tab="viaggio" role="tabpanel" aria-labelledby="tab-viaggio">
@@ -498,6 +520,93 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
       <button id="plan-btn" type="button" class="btn btn-primary">Pianifica viaggio</button>
       <button id="reset-stops-btn" type="button" class="btn" hidden>Soste automatiche</button>
     </div>
+    <div id="route-notes-viaggio" class="tab-footnotes"></div>
+      </div>
+    </section>
+    <section class="tab-panel" id="panel-riepilogo" data-tab="riepilogo" role="tabpanel" aria-labelledby="tab-riepilogo" hidden>
+      <div class="panel-head"><h2>Riepilogo</h2><p class="panel-meta" id="meta-riepilogo">Arrivo, durata, soste e costi del viaggio</p></div>
+      <div id="section-riepilogo" class="panel-body">
+  <div id="r-summary" class="sticky-summary summary-static" aria-label="Riepilogo completo del viaggio">
+    <div class="sticky-route">
+      <span id="r-route">Occhiobello → Roma</span>
+      <span id="r-status">Calcolo in corso…</span>
+    </div>
+    <div class="sticky-metrics">
+      <div class="sticky-metric">
+        <span class="sticky-k">Arrivo</span>
+        <strong class="sticky-v num" id="r-arrival">—</strong>
+        <span class="sticky-s" id="r-arrival-sub">in attesa del calcolo</span>
+      </div>
+      <div class="sticky-metric">
+        <span class="sticky-k">Durata</span>
+        <strong class="sticky-v num" id="r-duration">—</strong>
+        <span class="sticky-s" id="r-duration-sub">guida + soste</span>
+      </div>
+      <div class="sticky-metric">
+        <span class="sticky-k">Soste</span>
+        <strong class="sticky-v num" id="r-stops">—</strong>
+        <span class="sticky-s" id="r-stops-sub">ricarica</span>
+      </div>
+      <div class="sticky-metric">
+        <span class="sticky-k">Totale</span>
+        <strong class="sticky-v num" id="r-total">—</strong>
+        <span class="sticky-s" id="r-total-sub">ricariche + pedaggi</span>
+      </div>
+    </div>
+    <div class="sticky-sub" aria-label="Vantaggio abbonamento Tesla">
+      <div class="sticky-sub-head">
+        <span>Abbonamento Tesla</span>
+        <span class="sub-verdicts">
+          <span id="r-sub-verdict" class="sub-verdict">Andata: da calcolare</span>
+          <span id="r-sub-verdict-rt" class="sub-verdict" hidden>A+R: da calcolare</span>
+        </span>
+      </div>
+      <div class="sticky-sub-grid">
+        <div><span class="sticky-k">Non membro</span>
+          <strong class="sticky-sub-v" id="r-sub-nonmember">—</strong></div>
+        <div><span class="sticky-k">Membro</span>
+          <strong class="sticky-sub-v" id="r-sub-member">—</strong></div>
+        <div><span class="sticky-k">Risparmio lordo</span>
+          <strong class="sticky-sub-v" id="r-sub-gross">—</strong></div>
+        <div><label class="sticky-k" for="r-sub-quota">Quota modificabile</label>
+          <span class="sub-quota-control">
+            <input id="r-sub-quota" class="num" type="number" inputmode="decimal"
+              step="0.01" min="0" max="50" value="11.99"
+              aria-label="Quota mensile abbonamento Tesla in euro, modificabile">
+            <span>€/mese</span>
+          </span></div>
+        <div><span class="sticky-k">Vantaggio netto andata</span>
+          <strong class="sticky-sub-v" id="r-sub-net">—</strong></div>
+        <div><span class="sticky-k" id="r-sub-third-label">Pareggio</span>
+          <strong class="sticky-sub-v" id="r-sub-third">—</strong></div>
+      </div>
+      <div class="sticky-sub-foot" id="r-sub-detail">kWh Tesla e soglia di pareggio dopo
+        il calcolo · prezzi per fascia modificabili in Costi, non live · nulla viene attivato</div>
+    </div>
+    <div id="r-roundtrip" class="sticky-roundtrip" hidden></div>
+  </div>
+        <section class="subpanel" aria-label="Confronto con auto termica">
+          <h3>Confronto con auto termica</h3>
+          <p class="muted small" style="margin:.4rem 0 0">Stessi km e pedaggi del piano
+            elettrico. Consumo e prezzo carburante sono modificabili e salvati in questo
+            browser e nel backup: non sono prezzi live.</p>
+          <div class="param-grid" style="margin-top:.75rem">
+            <div>
+              <label class="field-label" for="thermal-consumption">Consumo termico (l/100 km)</label>
+              <input id="thermal-consumption" class="text-input num" type="number"
+                inputmode="decimal" step="0.1" min="2" max="15" value="5"
+                aria-label="Consumo auto termica in litri per 100 km, modificabile">
+            </div>
+            <div>
+              <label class="field-label" for="thermal-price">Prezzo carburante (€/l)</label>
+              <input id="thermal-price" class="text-input num" type="number"
+                inputmode="decimal" step="0.01" min="0.5" max="4" value="2.08"
+                aria-label="Prezzo carburante in euro al litro, modificabile">
+            </div>
+          </div>
+          <div id="thermal-compare"></div>
+        </section>
+        <div id="summary-warnings"></div>
       </div>
     </section>
     <section class="tab-panel" id="panel-soste" data-tab="soste" role="tabpanel" aria-labelledby="tab-soste" hidden>
@@ -536,6 +645,7 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
       Mappe, copia itinerario, GPX e calendario in Altro ›</button>
     <div id="corridor"></div>
     <div id="all-chargers"></div>
+    <div id="route-notes-soste" class="tab-footnotes"></div>
       </div>
     </section>
     <section class="tab-panel" id="panel-roundtrip" data-tab="roundtrip" role="tabpanel" aria-labelledby="tab-roundtrip" hidden>
@@ -755,7 +865,7 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
       <h3>Scenario prezzi pubbliche</h3>
       <p class="muted small" style="margin:.4rem 0 0">Prezzo scenario e intervallo per le
         colonnine pubbliche senza tariffa tua. La quota mensile dell'abbonamento Tesla si
-        modifica nel riepilogo sempre visibile in alto.</p>
+        modifica nel riepilogo fisso in Viaggio o nella scheda Riepilogo.</p>
       <div class="param-grid" id="cost-param-grid"></div>
     </section>
     <section class="subpanel" aria-label="Tariffe tue per operatore e paese">
@@ -1073,12 +1183,13 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
         La pausa sonno può essere solo andata, solo ritorno o entrambe: solo ritorno non entra
         nel piano di andata e viene conteggiata sulla tratta speculare del riepilogo.</li>
     </ul>
-    <p class="small" style="margin:.75rem 0 0">Versione standalone 2.0 · 1 gennaio 2027 ·
+    <p class="small" style="margin:.75rem 0 0">Versione standalone 2.2 · 2 gennaio 2027 ·
       file unico da caricare su GitHub Pages come <span class="num">index.html</span></p>
   </footer>
       </div>
     </section>
   </div>
+  <p id="route-notice" class="notice" role="status" hidden></p>
 </main>
 <nav class="tab-bar" aria-label="Navigazione principale">
   <div class="tab-bar-inner" role="tablist" aria-label="Schede del pianificatore">
@@ -1089,6 +1200,12 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
         <circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/>
         <path d="M8.4 19H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h.6"/></svg>
       <span>Viaggio</span></button>
+    <button id="tab-riepilogo" class="tab-btn" type="button" role="tab"
+      data-tab-target="riepilogo" aria-selected="false" aria-controls="panel-riepilogo" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/></svg>
+      <span>Riepilogo</span></button>
     <button id="tab-soste" class="tab-btn" type="button" role="tab"
       data-tab-target="soste" aria-selected="false" aria-controls="panel-soste" tabindex="-1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -1122,7 +1239,7 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
 (function () {
   // Scheda attiva ricordata; migrazione dallo stato sezioni v1.9.
   try {
-    var keys = ["viaggio", "soste", "roundtrip", "costi", "impostazioni"];
+    var keys = ["viaggio", "riepilogo", "soste", "roundtrip", "costi", "impostazioni"];
     var active = null;
     var rawTab = window.localStorage.getItem("scx_active_tab_v1");
     if (rawTab) {
@@ -1151,9 +1268,9 @@ main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bot
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-// Pianificatore Supercharger ë-C4 X — versione standalone 2.0 (file unico).
+// Pianificatore Supercharger ë-C4 X — versione standalone 2.2 (file unico).
 // Interfaccia a schede fisse in basso (Viaggio, Soste, A/R, Costi, Altro)
-// con riepilogo e vantaggio abbonamento Tesla sempre visibili in alto;
+// con scheda Riepilogo dedicata e vantaggio abbonamento Tesla;
 // calcoli e impostazioni invariati.
 // Fonti pubbliche, senza chiavi, lette dal browser:
 // - supercharge.info: Supercharger in tutta Europa e flag di accesso ai non-Tesla.
@@ -1200,6 +1317,8 @@ var DEFAULT_SETTINGS = {
     departureTime: "12:00",
     memberSubscription: false,
     subscriptionMonthly: 11.99,
+    thermalConsumptionL100: 5,
+    thermalFuelPrice: 2.08,
     bands: [
       { fromHour: 0,  toHour: 4,  memberPrice: 0.38, nonMemberPrice: 0.52 },
       { fromHour: 4,  toHour: 23, memberPrice: 0.43, nonMemberPrice: 0.58 },
@@ -1350,6 +1469,7 @@ var PARAM_RANGES = {
   batteryKwh: [20, 120], consumptionKwh100: [5, 45], startSoc: [5, 100],
   minSoc: [0, 80], arrivalSoc: [0, 95], maxChargeSoc: [30, 100],
   subscriptionMonthly: [0, 50], extraMinutesPerStop: [0, 60],
+  thermalConsumptionL100: [2, 15], thermalFuelPrice: [0.5, 4],
   maxDetourKm: [0, 50],
   publicPrice: [0.05, 2.5], publicPriceLow: [0.05, 2.5],
   publicPriceHigh: [0.05, 2.5],
@@ -1472,8 +1592,11 @@ function validPlace(place) {
     Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
 }
 function validSettings(s) {
-  return s && validPlace(s.origin) && validPlace(s.destination) && s.params &&
-    Array.isArray(s.params.bands) && s.params.bands.length > 0;
+  // Backup vecchi/parziali: bastano partenza e destinazione valide; i
+  // parametri mancanti vengono riempiti dai predefiniti in normalizeSettings.
+  return !!s && typeof s === "object" && validPlace(s.origin) &&
+    validPlace(s.destination) &&
+    (!s.params || typeof s.params === "object");
 }
 function normalizePlace(place, fallback) {
   return {
@@ -1485,10 +1608,14 @@ function normalizePlace(place, fallback) {
 }
 function normalizeSettings(s) {
   var out = clone(DEFAULT_SETTINGS);
-  if (!validSettings(s)) return out;
-  out.origin = normalizePlace(s.origin, DEFAULT_SETTINGS.origin);
-  out.destination = normalizePlace(s.destination, DEFAULT_SETTINGS.destination);
-  var p = s.params;
+  if (!s || typeof s !== "object") return out;
+  if (validPlace(s.origin)) {
+    out.origin = normalizePlace(s.origin, DEFAULT_SETTINGS.origin);
+  }
+  if (validPlace(s.destination)) {
+    out.destination = normalizePlace(s.destination, DEFAULT_SETTINGS.destination);
+  }
+  var p = s.params && typeof s.params === "object" ? s.params : {};
   Object.keys(PARAM_RANGES).forEach(function (k) {
     if (isFinite(p[k])) {
       out.params[k] = clamp(p[k], PARAM_RANGES[k][0], PARAM_RANGES[k][1]);
@@ -1556,14 +1683,19 @@ function normalizeSettings(s) {
                                         out.params.publicPrice);
   if (p.strategy === "rapida" || p.strategy === "tranquilla") out.params.strategy = p.strategy;
   out.params.routeMode = p.routeMode === "senza-autostrada" ? "senza-autostrada" : "autostrada";
-  out.params.bands = p.bands.slice(0, 6).map(function (b) {
-    return {
-      fromHour: clamp(Math.round(b.fromHour) || 0, 0, 23),
-      toHour: clamp(Math.round(b.toHour) || 24, 1, 24),
-      memberPrice: clamp(Number(b.memberPrice) || 0, 0, 2),
-      nonMemberPrice: clamp(Number(b.nonMemberPrice) || 0, 0, 2)
-    };
-  });
+  var validBands = Array.isArray(p.bands)
+    ? p.bands.filter(function (b) { return b && typeof b === "object"; })
+    : [];
+  if (validBands.length > 0) {
+    out.params.bands = validBands.slice(0, 6).map(function (b) {
+      return {
+        fromHour: clamp(Math.round(Number(b.fromHour)) || 0, 0, 23),
+        toHour: clamp(Math.round(Number(b.toHour)) || 24, 1, 24),
+        memberPrice: clamp(Number(b.memberPrice) || 0, 0, 2),
+        nonMemberPrice: clamp(Number(b.nonMemberPrice) || 0, 0, 2)
+      };
+    });
+  }
   out.forcedStopIds = Array.isArray(s.forcedStopIds)
     ? s.forcedStopIds.filter(function (id) { return typeof id === "string"; }).slice(0, 12) : [];
   out.excludedStopIds = Array.isArray(s.excludedStopIds)
@@ -1596,7 +1728,7 @@ function persistTrips() { saveJson(LS_TRIPS, savedTrips); }
 function persistCalibration() { saveJson(LS_CALIBRATION, calibrationSessions); }
 
 // --- Schede in basso: scheda attiva ricordata in questo browser --------------
-var TAB_KEYS = ["viaggio", "soste", "roundtrip", "costi", "impostazioni"];
+var TAB_KEYS = ["viaggio", "riepilogo", "soste", "roundtrip", "costi", "impostazioni"];
 var SECTION_KEYS = TAB_KEYS; // compatibilità con backup/debug v1.9
 function normalizeActiveTab(raw, legacy) {
   if (TAB_KEYS.indexOf(raw) >= 0) return raw;
@@ -1622,7 +1754,7 @@ function persistActiveTab() {
   sectionState = {};
   TAB_KEYS.forEach(function (key) { sectionState[key] = key === activeTab; });
   saveJson(LS_ACTIVE_TAB, activeTab);
-  saveJson(LS_SECTIONS, sectionState); // downgrade v1.9: apre la stessa scheda
+  saveJson(LS_SECTIONS, sectionState); // downgrade v2.0: stessa scheda (Riepilogo -> Viaggio)
 }
 function applyActiveTab() {
   TAB_KEYS.forEach(function (key) {
@@ -1988,7 +2120,7 @@ function makeMeta(chargers, fetchedAt, refreshError) {
     openNonTesla: chargers.filter(function (c) { return c.access === "open"; }).length,
     teslaOnly: chargers.filter(function (c) { return c.access === "tesla_only"; }).length,
     unverified: chargers.filter(function (c) { return c.access === "unverified"; }).length,
-    stale: !fetchedAt || (Date.now() - fetchedAt > CHARGER_MAX_AGE_MS),
+    stale: !isFinite(fetchedAt) || (Date.now() - fetchedAt > CHARGER_MAX_AGE_MS),
     accessSuspect: accessDataSuspect(chargers),
     refreshError: refreshError || null
   };
@@ -2023,7 +2155,8 @@ function loadChargers(force) {
   var cached = (chargerCache && validChargerList(chargerCache.chargers))
     ? chargerCache : null;
   if (chargerCache && !cached) chargerCache = null; // schema vecchio/corrotto
-  var fresh = cached && (Date.now() - cached.fetchedAt <= CHARGER_MAX_AGE_MS);
+  var fresh = cached && isFinite(cached.fetchedAt) &&
+    (Date.now() - cached.fetchedAt <= CHARGER_MAX_AGE_MS);
   if (cached && fresh && !force && !accessDataSuspect(cached.chargers)) {
     chargerMeta = makeMeta(cached.chargers, cached.fetchedAt, null);
     return Promise.resolve({ chargers: cached.chargers, meta: chargerMeta });
@@ -2221,6 +2354,10 @@ function loadPublicChargers(points, radiusKm) {
     cached.chargers.every(function (c) {
       return c && c.source === "osm" && isFinite(c.lat) && isFinite(c.lng) &&
         typeof c.id === "string" && c.id &&
+        typeof c.name === "string" && c.name &&
+        typeof c.operator === "string" && c.operator &&
+        isFinite(c.powerKw) && c.powerKw > 0 &&
+        typeof c.dc === "boolean" && typeof c.ac === "boolean" &&
         (c.access === "open" || c.access === "unverified" ||
          c.access === "customers");
     });
@@ -2274,7 +2411,8 @@ function searchPlaces(query) {
     payload.forEach(function (r) {
       var lat = Number(r.lat), lng = Number(r.lon);
       var display = typeof r.display_name === "string" ? r.display_name : "";
-      if (!isFinite(lat) || !isFinite(lng) || !display) return;
+      if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 ||
+          Math.abs(lng) > 180 || !display) return;
       var label = (typeof r.name === "string" && r.name)
         ? r.name : display.split(",")[0].trim();
       var dedupe = label + "|" + display;
@@ -2307,6 +2445,12 @@ function osrmRoute(points) {
     var legs = (Array.isArray(route.legs) ? route.legs : []).map(function (l) {
       return { km: (l.distance || 0) / 1000, minutes: (l.duration || 0) / 60 };
     });
+    if (!(route.distance > 0) || geometry.length < 2 ||
+        legs.length !== points.length - 1 ||
+        legs.some(function (l) { return !isFinite(l.km) || l.km < 0 ||
+          !isFinite(l.minutes) || l.minutes < 0; })) {
+      throw new Error("Percorso stradale non trovato tra partenza e destinazione.");
+    }
     return { totalKm: (route.distance || 0) / 1000,
              totalMinutes: (route.duration || 0) / 60,
              legs: legs, geometry: geometry };
@@ -2357,6 +2501,11 @@ function valhallaRoute(points) {
       return { km: s.length || 0, minutes: (s.time || 0) / 60,
                hasHighway: !!s.has_highway, hasToll: !!s.has_toll };
     });
+    if (!(trip.summary.length > 0) || geometry.length < 2 ||
+        legs.some(function (l) { return !isFinite(l.km) || l.km < 0 ||
+          !isFinite(l.minutes) || l.minutes < 0; })) {
+      throw new Error("risposta non riconosciuta");
+    }
     return { totalKm: trip.summary.length || 0,
              totalMinutes: (trip.summary.time || 0) / 60,
              legs: legs, geometry: geometry,
@@ -2729,6 +2878,9 @@ async function fetchWeatherAdjustment(input, baseRoute, departureEpoch) {
     new Date(departureEpoch).getHours();
   var cached = loadJson(LS_WEATHER);
   if (cached && cached.key === cacheKey && cached.result &&
+      isFinite(cached.result.factor) && cached.result.factor >= 1 &&
+      cached.result.factor <= 1.18 && isFinite(cached.result.percent) &&
+      cached.result.percent >= 0 && cached.result.percent <= 18 &&
       now - cached.fetchedAt <= WEATHER_CACHE_MAX_AGE_MS) {
     return cached.result;
   }
@@ -3089,6 +3241,10 @@ async function planTripOnce(input, ctx, detourLimitKm, mode, includeAc, opts) {
   }
 
   var warnings = [];
+  if (departureInfo.epoch < Date.now() - 15 * 60 * 1000) {
+    warnings.push("Data/ora di partenza nel passato: il piano è calcolato " +
+      "per quell'orario, controlla data e ora in Viaggio.");
+  }
   if (mode !== "pubbliche" && meta) {
     if (meta.refreshError) warnings.push(meta.refreshError);
     else if (meta.stale) warnings.push(
@@ -4552,8 +4708,8 @@ function itineraryText(p, params) {
       (p.teslaKwh > 0
         ? " · Tesla non membro " + fmtEur(p.nonMemberCost) + ", membro " +
           fmtEur(p.memberCost) + " (risparmio lordo " + fmtEur(p.grossSaving) +
-          ", netto dopo abbonamento " + fmtEur(p.subscriptionMonthly) + ": " +
-          fmtEur(p.netSaving) + ")"
+          ", netto dopo abbonamento " + fmtEur(params.subscriptionMonthly) + ": " +
+          fmtEur(subscriptionFigures(p, params.subscriptionMonthly).net) + ")"
         : "") +
       (p.scenarioKwh > 0.05
         ? " · prezzi pubblici non noti: scenario " + fmt(params.publicPrice, 2) +
@@ -4823,6 +4979,17 @@ function showNotice(text) {
   clearTimeout(noticeTimer);
   if (text) noticeTimer = setTimeout(function () { el.hidden = true; }, 6000);
 }
+var routeNoticeTimer = null;
+// Variazioni di percorso/soste: in fondo alla pagina, senza spingere giù
+// controlli e risultati utili della scheda aperta.
+function showRouteNotice(text) {
+  var el = $("route-notice");
+  if (!el) { showNotice(text); return; }
+  el.textContent = text;
+  el.hidden = !text;
+  clearTimeout(routeNoticeTimer);
+  if (text) routeNoticeTimer = setTimeout(function () { el.hidden = true; }, 8000);
+}
 function showError(text) {
   var el = $("plan-error");
   planErrorText = text || "";
@@ -5014,6 +5181,16 @@ function renderRoundTrip() {
     }
   }
 
+  if (plan && values.returnDepartureDate) {
+    var returnParts = values.returnDepartureDate.split("-").map(Number);
+    var returnClock = parseClock(values.returnDepartureTime || "09:00");
+    var returnEpoch = new Date(returnParts[0], returnParts[1] - 1,
+      returnParts[2], Math.floor(returnClock / 60), returnClock % 60).getTime();
+    if (returnEpoch < plan.arrivalEpoch) {
+      nightNotes.push("Ritorno impostato prima dell'arrivo stimato " +
+        "dell'andata: controlla data e ora del ritorno in Viaggio.");
+    }
+  }
   function sleepCostFor(pauses) {
     return calc.sleepPauses > 0
       ? calc.sleepCost * pauses / calc.sleepPauses : 0;
@@ -5180,7 +5357,7 @@ function renderRoundTrip() {
         : "") + "</p>";
 }
 
-// --- Riepilogo sempre visibile, abbonamento Tesla e mini-riepiloghi schede ----
+// --- Fisso in Viaggio + scheda Riepilogo, abbonamento e mini-riepiloghi -------
 function fmtDurationCompact(minutes) {
   var m = Math.max(0, Math.round(minutes || 0));
   if (m < 60) return m + " min";
@@ -5216,6 +5393,18 @@ function roundTripSummary() {
   });
   return { enabled: true, values: values, ready: true, calc: calc };
 }
+function subscriptionFigures(p, quota) {
+  var gross = p ? r2(Number(p.grossSaving) || 0) : 0;
+  var q = clamp(Number(quota) || 0, 0, 50);
+  var savingPerKwh = p && p.teslaKwh > 0 ? gross / p.teslaKwh : 0;
+  return {
+    gross: gross, quota: q,
+    net: r2(gross - q),
+    netRoundTrip: r2(gross * 2 - q),
+    avgSavingPerKwh: r2(savingPerKwh),
+    breakEvenKwh: savingPerKwh > 0 ? r1(q / savingPerKwh) : null
+  };
+}
 function renderChromeSummary() {
   if (!$("sticky-summary") || !settings || !settings.params) return;
   var params = settings.params;
@@ -5242,7 +5431,9 @@ function renderChromeSummary() {
         ? fmtDateCompact(plan.arrivalDate) + " · " : "") +
       fmtSoc(plan.finalSoc) + " batteria");
     setText("sticky-duration", fmtDurationCompact(plan.totalMinutes));
-    setText("sticky-duration-sub", "guida " + fmtDurationCompact(plan.driveMinutes));
+    setText("sticky-duration-sub", "guida " + fmtDurationCompact(plan.driveMinutes) +
+      " · soste " + fmtDurationCompact(Math.max(0,
+        plan.totalMinutes - plan.driveMinutes)));
     setText("sticky-stops", String(plan.stops.length));
     setText("sticky-stops-sub", (modeShort[plan.mode || params.chargerMode] || "ricarica") +
       (plan.sleep ? " · sonno" : ""));
@@ -5280,16 +5471,17 @@ function renderChromeSummary() {
       : verdict === "Conviene" ? " is-good" : " is-bad");
   }
   if (plan) {
-    var netRoundTrip = r2(plan.grossSaving * 2 - params.subscriptionMonthly);
+    var subFig = subscriptionFigures(plan, params.subscriptionMonthly);
+    var netRoundTrip = subFig.netRoundTrip;
     setText("sub-nonmember", fmtEur(plan.nonMemberCost));
     setText("sub-member", fmtEur(plan.memberCost));
-    setText("sub-gross", fmtSignedEur(plan.grossSaving));
-    setText("sub-net", fmtSignedEur(plan.netSaving));
+    setText("sub-gross", fmtSignedEur(subFig.gross));
+    setText("sub-net", fmtSignedEur(subFig.net));
     var grossEl = $("sub-gross"), netEl = $("sub-net"), thirdEl = $("sub-third");
     if (grossEl) grossEl.className = "sticky-sub-v" +
       (plan.grossSaving > 0 ? " pos" : plan.grossSaving < 0 ? " neg" : "");
     if (netEl) netEl.className = "sticky-sub-v" +
-      (plan.netSaving > 0 ? " pos" : plan.netSaving < 0 ? " neg" : "");
+      (subFig.net > 0 ? " pos" : subFig.net < 0 ? " neg" : "");
     if (rt.enabled) {
       setText("sub-third-label", "Vantaggio netto A+R");
       setText("sub-third", fmtSignedEur(netRoundTrip));
@@ -5297,17 +5489,17 @@ function renderChromeSummary() {
         (netRoundTrip > 0 ? " pos" : netRoundTrip < 0 ? " neg" : "");
     } else {
       setText("sub-third-label", "Pareggio");
-      setText("sub-third", plan.breakEvenKwh != null
-        ? fmt(plan.breakEvenKwh) + " kWh/mese" : "nessuno");
+      setText("sub-third", subFig.breakEvenKwh != null
+        ? fmt(subFig.breakEvenKwh) + " kWh/mese" : "nessuno");
       if (thirdEl) thirdEl.className = "sticky-sub-v";
     }
-    setVerdict("sub-verdict", "Andata", plan.netSaving, plan.grossSaving,
+    setVerdict("sub-verdict", "Andata", subFig.net, subFig.gross,
       plan.teslaKwh, true);
     setVerdict("sub-verdict-rt", "A+R", netRoundTrip, plan.grossSaving * 2,
       plan.teslaKwh * 2, rt.enabled);
     setText("sub-detail",
       fmt(plan.teslaKwh, 1) + " kWh Tesla in andata · pareggio " +
-      (plan.breakEvenKwh != null ? fmt(plan.breakEvenKwh) + " kWh/mese"
+      (subFig.breakEvenKwh != null ? fmt(subFig.breakEvenKwh) + " kWh/mese"
         : "nessuno con questi prezzi") +
       (rt.enabled ? " · A+R con ritorno speculare" : "") +
       " · totale viaggio con tariffa " +
@@ -5342,6 +5534,15 @@ function renderChromeSummary() {
 
   var departureDate = params.departureDate ||
     effectiveDeparture(params).dateStr;
+  setText("meta-riepilogo", plan
+    ? fmtKm(plan.totalKm) + " · arrivo " + plan.arrivalClock + " al " +
+      fmtSoc(plan.finalSoc) + " · totale " +
+      fmtEur(plan.grandTotal != null ? plan.grandTotal : plan.totalCost) +
+      (plan.warnings && plan.warnings.length
+        ? " · ⚠ " + plan.warnings.length +
+          (plan.warnings.length === 1 ? " avviso" : " avvisi") : "")
+    : "Arrivo, durata, soste e costi del viaggio");
+
   setText("meta-viaggio",
     "Andata " + fmtDateCompact(departureDate) + " " + params.departureTime +
     " · ritorno " + (rt.values.returnDepartureDate
@@ -5382,6 +5583,131 @@ function renderChromeSummary() {
     (params.trafficScenario && params.trafficScenario !== "nessuno"
       ? " · traffico " + (TRAFFIC_LABEL[params.trafficScenario] || params.trafficScenario)
       : ""));
+
+  // La scheda Riepilogo mostra gli stessi numeri del blocco fisso di Viaggio:
+  // copia speculare, così totale e vantaggio abbonamento non possono divergere.
+  var mirrorPairs = [
+    ["sticky-route", "r-route"], ["sticky-status", "r-status"],
+    ["sticky-arrival", "r-arrival"], ["sticky-arrival-sub", "r-arrival-sub"],
+    ["sticky-duration", "r-duration"], ["sticky-duration-sub", "r-duration-sub"],
+    ["sticky-stops", "r-stops"], ["sticky-stops-sub", "r-stops-sub"],
+    ["sticky-total", "r-total"], ["sticky-total-sub", "r-total-sub"],
+    ["sub-verdict", "r-sub-verdict"], ["sub-verdict-rt", "r-sub-verdict-rt"],
+    ["sub-nonmember", "r-sub-nonmember"], ["sub-member", "r-sub-member"],
+    ["sub-gross", "r-sub-gross"], ["sub-net", "r-sub-net"],
+    ["sub-third-label", "r-sub-third-label"], ["sub-third", "r-sub-third"],
+    ["sub-detail", "r-sub-detail"]
+  ];
+  mirrorPairs.forEach(function (pair) {
+    var from = $(pair[0]), to = $(pair[1]);
+    if (!from || !to) return;
+    to.textContent = from.textContent;
+    to.className = from.className;
+    to.hidden = from.hidden;
+  });
+  var rtCopy = $("r-roundtrip");
+  if (rtBox && rtCopy) {
+    rtCopy.hidden = rtBox.hidden;
+    rtCopy.innerHTML = rtBox.innerHTML;
+  }
+  var quotaCopy = $("r-sub-quota");
+  if (quotaCopy && document.activeElement !== quotaCopy) {
+    quotaCopy.value = params.subscriptionMonthly;
+  }
+  renderThermalCompare(rt);
+}
+
+// Confronto con auto termica: stessi km/pedaggi dell'elettrica. La quota
+// Tesla entra una sola volta tramite il vantaggio netto già calcolato
+// (andata: quota intera; A/R: una volta sola sul totale non membro).
+function thermalComparison(input) {
+  var km = Math.max(0, Number(input.km) || 0);
+  var toll = Math.max(0, Number(input.toll) || 0);
+  var liters = km * (Number(input.consumptionL100) || 0) / 100;
+  var fuelCost = liters * (Number(input.fuelPrice) || 0);
+  var thermalTotal = fuelCost + toll;
+  var electricNonMember = Number(input.electricNonMember) || 0;
+  var electricWithSub = electricNonMember - (Number(input.netSaving) || 0);
+  function diff(electric) {
+    var d = electric - thermalTotal;
+    return { eur: r2(d),
+             pct: thermalTotal > 0 ? r2(d / thermalTotal * 100) : null };
+  }
+  return {
+    km: r2(km), liters: r2(liters), fuelCost: r2(fuelCost), toll: r2(toll),
+    thermalTotal: r2(thermalTotal),
+    electricNonMember: r2(electricNonMember),
+    electricWithSub: r2(electricWithSub),
+    diffNonMember: diff(electricNonMember),
+    diffWithSub: diff(electricWithSub)
+  };
+}
+function thermalDiffText(d) {
+  if (Math.abs(d.eur) < 0.005) return "stesso costo della termica";
+  return "costa " + fmtEur(Math.abs(d.eur)) +
+    (d.eur > 0 ? " in più" : " in meno") + " della termica" +
+    (d.pct != null
+      ? " (" + (d.pct > 0 ? "+" : d.pct < 0 ? "−" : "") +
+        fmt(Math.abs(d.pct), 1) + "%)" : "");
+}
+function renderThermalCompare(rt) {
+  var box = $("thermal-compare");
+  if (!box) return;
+  var params = settings.params;
+  [["thermal-consumption", params.thermalConsumptionL100],
+   ["thermal-price", params.thermalFuelPrice]].forEach(function (pair) {
+    var el = $(pair[0]);
+    if (el && document.activeElement !== el) el.value = pair[1];
+  });
+  if (!plan) {
+    box.innerHTML = '<p class="muted small" style="margin:.6rem 0 0">' +
+      "Confronto disponibile dopo il calcolo del viaggio.</p>";
+    return;
+  }
+  function legHtml(title, cmp) {
+    function row(label, value, cls) {
+      return "<div><dt>" + label + '</dt><dd' +
+        (cls ? ' class="' + cls + '"' : "") + ">" + value + "</dd></div>";
+    }
+    function diffCls(d) { return d.eur > 0 ? "neg" : d.eur < 0 ? "pos" : ""; }
+    return '<p style="margin:.85rem 0 0;font-weight:800">' + title + " · " +
+      fmtKm(cmp.km) + '</p><dl class="compare num">' +
+      row("Termica: carburante (" + fmt(cmp.liters, 2) + " l)",
+          fmtEur(cmp.fuelCost)) +
+      row("Termica: pedaggi", fmtEur(cmp.toll)) +
+      '<div class="total"><dt>Totale termica</dt><dd>' +
+        fmtEur(cmp.thermalTotal) + "</dd></div>" +
+      row("Elettrica senza abbonamento", fmtEur(cmp.electricNonMember)) +
+      row("Elettrica con abbonamento Tesla (quota una volta)",
+          fmtEur(cmp.electricWithSub)) +
+      row("Differenza senza abbonamento",
+          esc(thermalDiffText(cmp.diffNonMember)), diffCls(cmp.diffNonMember)) +
+      row("Differenza con abbonamento",
+          esc(thermalDiffText(cmp.diffWithSub)), diffCls(cmp.diffWithSub)) +
+      "</dl>";
+  }
+  var grand = plan.grandTotal != null ? plan.grandTotal : plan.totalCost;
+  var subFig = subscriptionFigures(plan, params.subscriptionMonthly);
+  var html = legHtml("Sola andata", thermalComparison({
+    km: plan.totalKm, toll: plan.tollCost || 0,
+    electricNonMember: grand + (params.memberSubscription ? subFig.gross : 0),
+    netSaving: subFig.net,
+    consumptionL100: params.thermalConsumptionL100,
+    fuelPrice: params.thermalFuelPrice
+  }));
+  if (rt && rt.enabled && rt.ready) {
+    html += legHtml("Andata + ritorno", thermalComparison({
+      km: rt.calc.totalKm, toll: rt.calc.tollTotal,
+      electricNonMember: rt.calc.totalCost,
+      netSaving: subFig.netRoundTrip,
+      consumptionL100: params.thermalConsumptionL100,
+      fuelPrice: params.thermalFuelPrice
+    }));
+  } else if (rt && rt.enabled) {
+    html += '<p class="muted small" style="margin:.6rem 0 0">' +
+      "Confronto andata + ritorno dopo il calcolo del viaggio.</p>";
+  }
+  box.innerHTML = html;
 }
 
 // --- Confronto delle tre ipotesi ---------------------------------------------
@@ -5590,6 +5916,7 @@ function renderOperatorPrices() {
       var value = Number(String(input.value).replace(",", "."));
       if (String(input.value).trim() === "" || !isFinite(value) || value <= 0) {
         delete next[key];
+        input.value = "";
       } else {
         next[key] = clamp(value, 0.05, 2.5);
       }
@@ -5942,7 +6269,9 @@ function renderTollCountries() {
       var code = input.getAttribute("data-toll-value");
       var rule = tollRuleFor(code, settings.params);
       var value = Number(String(input.value).replace(",", "."));
-      if (!isFinite(value) || value < 0) { input.value = rule.value; return; }
+      if (String(input.value).trim() === "" || !isFinite(value) || value < 0) {
+        input.value = rule.value; return;
+      }
       value = rule.mode === "perKm" ? clamp(value, 0, 0.5) : clamp(value, 0, 1000);
       input.value = value;
       updateRule(code, { value: value });
@@ -6184,12 +6513,13 @@ function renderSummary() {
       "</strong>.</p>";
 
   if (plan.stops.length === 0 || !(plan.teslaKwh > 0)) { cmp.innerHTML = ""; return; }
+  var subFig = subscriptionFigures(plan, params.subscriptionMonthly);
   var verdict;
-  if (plan.breakEvenKwh !== null) {
-    verdict = "Soglia di pareggio: circa <strong class=\"num\">" + fmt(plan.breakEvenKwh) +
-      " kWh Tesla al mese</strong> (risparmio medio " + fmt(plan.avgSavingPerKwh, 2) +
+  if (subFig.breakEvenKwh !== null) {
+    verdict = "Soglia di pareggio: circa <strong class=\"num\">" + fmt(subFig.breakEvenKwh) +
+      " kWh Tesla al mese</strong> (risparmio medio " + fmt(subFig.avgSavingPerKwh, 2) +
       " €/kWh con le fasce di questo viaggio). " +
-      (plan.teslaKwh >= plan.breakEvenKwh
+      (plan.teslaKwh >= subFig.breakEvenKwh
         ? "Questo viaggio da solo supera la soglia: l'abbonamento si ripaga."
         : "Questo viaggio (" + fmt(plan.teslaKwh, 1) +
           " kWh Tesla) non basta da solo: serve altra ricarica Tesla nello stesso mese.");
@@ -6211,27 +6541,61 @@ function renderSummary() {
     '<dl class="compare num">' +
       "<div><dt>Ricariche da non membro</dt><dd>" + fmtEur(plan.nonMemberCost) + "</dd></div>" +
       "<div><dt>Ricariche da membro</dt><dd>" + fmtEur(plan.memberCost) + "</dd></div>" +
-      '<div><dt>Risparmio lordo sul viaggio</dt><dd class="pos">' +
-        fmtEur(plan.grossSaving) + "</dd></div>" +
-      "<div><dt>Abbonamento mensile</dt><dd>−" + fmtEur(plan.subscriptionMonthly) + "</dd></div>" +
+      '<div><dt>Risparmio lordo sul viaggio</dt><dd class="' +
+        (subFig.gross >= 0 ? "pos" : "neg") + '">' +
+        fmtEur(subFig.gross) + "</dd></div>" +
+      "<div><dt>Abbonamento mensile</dt><dd>−" + fmtEur(subFig.quota) + "</dd></div>" +
       '<div class="total"><dt>Risparmio netto (questo viaggio nel mese)</dt>' +
-        '<dd class="' + (plan.netSaving >= 0 ? "pos" : "neg") + '">' +
-        fmtEur(plan.netSaving) + "</dd></div>" +
+        '<dd class="' + (subFig.net >= 0 ? "pos" : "neg") + '">' +
+        fmtEur(subFig.net) + "</dd></div>" +
       "<div><dt>Se fai anche il ritorno uguale (doppio kWh)</dt><dd>" +
-        fmtEur(plan.grossSaving * 2 - plan.subscriptionMonthly) + " netti</dd></div>" +
+        fmtEur(subFig.netRoundTrip) + " netti</dd></div>" +
     "</dl>" +
     '<p style="margin:.75rem 0 0;font-size:.9rem">' + verdict + "</p></section>";
 }
 
-function renderWarnings() {
-  var box = $("warnings");
-  if (!plan || plan.warnings.length === 0) { box.innerHTML = ""; return; }
-  box.innerHTML = '<section aria-label="Avvisi" style="display:flex;flex-direction:column;gap:.5rem">' +
-    plan.warnings.map(function (w) {
-      return '<p class="alert alert-warn" style="margin:0">⚠ ' + esc(w) + "</p>";
-    }).join("") + "</section>";
+// Avvisi critici: restano visibili in alto su ogni scheda (tranne nel
+// Riepilogo, dove sono già elencati tutti in fondo). Le variazioni di
+// percorso invece vanno in fondo alla scheda: non devono spingere giù
+// controlli e risultati utili. Nel Riepilogo resta il verdetto essenziale
+// (stato, arrivo, totale) e il dettaglio sta in fondo con gli avvisi.
+function isCriticalWarning(w) {
+  return /nessuna sosta utilizzabile|non è fattibile|non fattibile|riservato alle Tesla|accesso ai non-Tesla non garantito|Accesso non verificato|Aggiornamento non riuscito|più vecchio di 24 ore|include un traghetto|sotto il \d+% desiderato|sopra il \d+% consigliato|non rispettano i margini|non rispetta il margine|sosta sonno attiva.*non inserita|include comunque un tratto di autostrada/i
+    .test(String(w || ""));
 }
-
+function isRouteVariationWarning(w) {
+  return /percorso alternativo|percorso più diretto|include comunque un tratto di autostrada|evita l'autostrada ma include|include un traghetto|soste che avevi rimosso|deviazion|ricalcolat/i
+    .test(String(w || ""));
+}
+function renderWarnings() {
+  var box = $("warnings"), summaryBox = $("summary-warnings");
+  var warnings = plan && plan.warnings ? plan.warnings : [];
+  function listHtml(list, label) {
+    return '<section aria-label="' + label +
+      '" style="display:flex;flex-direction:column;gap:.5rem">' +
+      list.map(function (w) {
+        return '<p class="alert alert-warn" style="margin:0">⚠ ' + esc(w) + "</p>";
+      }).join("") + "</section>";
+  }
+  var critical = warnings.filter(function (w) {
+    return isCriticalWarning(w) && !isRouteVariationWarning(w);
+  });
+  box.innerHTML = critical.length ? listHtml(critical, "Avvisi critici") : "";
+  if (summaryBox) {
+    summaryBox.innerHTML = warnings.length
+      ? "<h3>Avvisi</h3>" + listHtml(warnings, "Avvisi del viaggio")
+      : "";
+  }
+  var routeNotes = warnings.filter(isRouteVariationWarning);
+  ["route-notes-viaggio", "route-notes-soste"].forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
+    el.innerHTML = routeNotes.length
+      ? "<h3>Variazioni di percorso</h3>" +
+        listHtml(routeNotes, "Variazioni di percorso")
+      : "";
+  });
+}
 function socBar(from, to, minSoc) {
   var lo = Math.max(0, Math.min(from, to));
   var hi = Math.min(100, Math.max(from, to));
@@ -6763,21 +7127,21 @@ function useAlternative(stop, alt) {
     .concat([stop.id])
     .filter(function (id, idx, arr) { return arr.indexOf(id) === idx && id !== alt.id; });
   persistSettings();
-  showNotice("Sosta sostituita con " + alt.name + ". Ricalcolo il percorso…");
+  showRouteNotice("Sosta sostituita con " + alt.name + ". Ricalcolo il percorso…");
   schedulePlan(true);
 }
 function removeStop(stop) {
   settings.forcedStopIds = settings.forcedStopIds.filter(function (id) { return id !== stop.id; });
   if (settings.excludedStopIds.indexOf(stop.id) < 0) settings.excludedStopIds.push(stop.id);
   persistSettings();
-  showNotice("Sosta " + stop.name + " rimossa. Ricalcolo…");
+  showRouteNotice("Sosta " + stop.name + " rimossa. Ricalcolo…");
   schedulePlan(true);
 }
 function addForcedStop(id, name) {
   if (settings.forcedStopIds.indexOf(id) < 0) settings.forcedStopIds.push(id);
   settings.excludedStopIds = settings.excludedStopIds.filter(function (x) { return x !== id; });
   persistSettings();
-  showNotice(name + " aggiunta come sosta. Ricalcolo…");
+  showRouteNotice(name + " aggiunta come sosta. Ricalcolo…");
   schedulePlan(true);
 }
 function copyItinerary() {
@@ -6800,8 +7164,24 @@ function copyItinerary() {
 
 // --- Pianificazione con debounce ---------------------------------------------
 var planTimer = null, planSeq = 0, planning = false, planPending = false;
+function dirtyPlaceWhich() {
+  if (!placeInputs.origin || !placeInputs.destination) return null;
+  if (placeInputs.origin.refreshDirty()) return "origin";
+  if (placeInputs.destination.refreshDirty()) return "destination";
+  return null;
+}
 function schedulePlan(immediate) {
   clearTimeout(planTimer);
+  var dirtyPlace = dirtyPlaceWhich();
+  if (dirtyPlace) {
+    planPending = false;
+    renderChromeSummary();
+    showError("Scegli un suggerimento per " +
+      (dirtyPlace === "origin" ? "la partenza" : "la destinazione") +
+      ": il testo scritto non è ancora usato nel percorso, quindi non " +
+      "pianifico il luogo precedente in silenzio.");
+    return;
+  }
   if (settings.params.minSoc >= settings.params.maxChargeSoc) {
     planPending = false;
     renderChromeSummary();
@@ -6870,12 +7250,35 @@ async function runPlan() {
 }
 function updateParams(patch) {
   Object.keys(patch).forEach(function (k) { settings.params[k] = patch[k]; });
+  // Scenario pubbliche sempre ordinato, anche modificando un campo alla volta.
+  settings.params.publicPriceLow = Math.min(settings.params.publicPriceLow,
+                                            settings.params.publicPrice);
+  settings.params.publicPriceHigh = Math.max(settings.params.publicPriceHigh,
+                                             settings.params.publicPrice);
+  ["publicPrice", "publicPriceLow", "publicPriceHigh"].forEach(function (key) {
+    var input = $("param-" + key);
+    if (input && document.activeElement !== input) {
+      input.value = settings.params[key];
+    }
+  });
   persistSettings();
   syncDerivedLabels();
   syncConditionNotes();
   renderRoundTrip();
   renderSleepControls();
   schedulePlan(false);
+}
+// Quota Tesla e confronto termico cambiano solo i totali mostrati: niente
+// ricalcolo percorso/soste, così restano coerenti anche senza rete.
+function updatePresentationParams(patch) {
+  Object.keys(patch).forEach(function (k) { settings.params[k] = patch[k]; });
+  persistSettings();
+  syncDerivedLabels();
+  syncConditionNotes();
+  renderRoundTrip();
+  renderSleepControls();
+  renderSummary();
+  renderChromeSummary();
 }
 function syncDerivedLabels() {
   $("consumption-range-val").textContent =
@@ -6984,6 +7387,11 @@ function renderBands() {
       else if (name === "toHour") next[i].toHour = clamp(Math.round(value), 1, 24);
       else next[i][name] = clamp(value, 0, 2);
       updateParams({ bands: next });
+    });
+    input.addEventListener("change", function () {
+      var i = Number(input.getAttribute("data-band"));
+      var name = input.getAttribute("data-band-field");
+      input.value = settings.params.bands[i][name];
     });
   });
   $("bands").querySelectorAll("[data-remove-band]").forEach(function (btn) {
@@ -7111,6 +7519,12 @@ function syncInputs() {
       settings.destination, settings.params.routeMode)
       ? settings.params.tollManualTotal : "";
   $("toll-include").checked = settings.params.includeTolls;
+  if ($("thermal-consumption")) {
+    $("thermal-consumption").value = settings.params.thermalConsumptionL100;
+  }
+  if ($("thermal-price")) {
+    $("thermal-price").value = settings.params.thermalFuelPrice;
+  }
   $("traffic-scenario").value = settings.params.trafficScenario;
   $("traffic-percent").value = settings.params.trafficExtraPercent;
   $("traffic-minutes").value = settings.params.trafficExtraMinutes;
@@ -7177,11 +7591,17 @@ function wireControls() {
   $("departure-time").addEventListener("change", function (e) {
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(e.target.value)) {
       updateParams({ departureTime: e.target.value });
+    } else {
+      e.target.value = settings.params.departureTime;
     }
   });
   $("departure-date").addEventListener("change", function (e) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
       updateParams({ departureDate: e.target.value });
+    } else {
+      // Vuota = prossima partenza a quell'ora (oggi/domani), mostrata subito.
+      updateParams({ departureDate: "" });
+      e.target.value = effectiveDeparture(settings.params).dateStr;
     }
   });
   function bindNumber(id, key, lo, hi, nullable, round) {
@@ -7228,6 +7648,8 @@ function wireControls() {
       settings.roundTrip.returnDepartureTime = e.target.value;
       persistSettings();
       renderRoundTrip();
+    } else {
+      e.target.value = settings.roundTrip.returnDepartureTime || "09:00";
     }
   });
   [
@@ -7294,6 +7716,8 @@ function wireControls() {
   $("sleep-target-clock").addEventListener("change", function (e) {
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(e.target.value)) {
       updateParams({ sleepTargetClock: e.target.value });
+    } else {
+      e.target.value = settings.params.sleepTargetClock;
     }
   });
   $("sleep-stop-choice").addEventListener("change", function (e) {
@@ -7410,28 +7834,49 @@ function wireControls() {
     schedulePlan(false);
   });
   $("plan-btn").addEventListener("click", function () {
+    var dirtyPlace = dirtyPlaceWhich();
+    if (dirtyPlace) {
+      switchTab("viaggio");
+      schedulePlan(true);
+      $(dirtyPlace + "-input").focus();
+      return;
+    }
     switchTab("soste");
     schedulePlan(true);
   });
-  var quotaInput = $("sub-quota");
-  if (quotaInput) {
+  [["thermal-consumption", "thermalConsumptionL100", 2, 15],
+   ["thermal-price", "thermalFuelPrice", 0.5, 4]].forEach(function (cfg) {
+    var thermalInput = $(cfg[0]);
+    if (!thermalInput) return;
+    thermalInput.addEventListener("input", function (e) {
+      var value = Number(String(e.target.value).replace(",", "."));
+      if (!isFinite(value) || String(e.target.value).trim() === "") return;
+      updatePresentationParams({ [cfg[1]]: clamp(value, cfg[2], cfg[3]) });
+    });
+    thermalInput.addEventListener("change", function (e) {
+      e.target.value = settings.params[cfg[1]];
+    });
+  });
+  ["sub-quota", "r-sub-quota"].forEach(function (quotaId) {
+    var quotaInput = $(quotaId);
+    if (!quotaInput) return;
     quotaInput.addEventListener("input", function (e) {
       var value = Number(String(e.target.value).replace(",", "."));
       if (!isFinite(value) || String(e.target.value).trim() === "") return;
       value = clamp(value, 0, 50);
       var paramInput = $("param-subscriptionMonthly");
       if (paramInput) paramInput.value = value;
-      updateParams({ subscriptionMonthly: value });
+      updatePresentationParams({ subscriptionMonthly: value });
     });
     quotaInput.addEventListener("change", function (e) {
       e.target.value = settings.params.subscriptionMonthly;
     });
-  }
+  });
   $("reset-stops-btn").addEventListener("click", function () {
     settings.forcedStopIds = [];
     settings.excludedStopIds = [];
     persistSettings();
-    showNotice("Soste automatiche ripristinate.");
+    showRouteNotice("Soste automatiche ripristinate.");
     schedulePlan(true);
   });
   $("defaults-btn").addEventListener("click", function () {
@@ -7623,6 +8068,9 @@ window.SCX = {
   switchTab: switchTab,
   setSectionOpen: setSectionOpen,
   subscriptionVerdict: subscriptionVerdict,
+  isCriticalWarning: isCriticalWarning,
+  isRouteVariationWarning: isRouteVariationWarning,
+  thermalComparison: thermalComparison,
   renderChromeSummary: renderChromeSummary,
   roundTripSummary: roundTripSummary,
   getState: function () {
