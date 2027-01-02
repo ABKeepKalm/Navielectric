@@ -22,12 +22,16 @@
   --border:#cfd9e6; --accent:#d92323; --on-accent:#ffffff;
   --ok:#0e7c5b; --ok-bg:#dcf3ea; --warn:#9a6206; --warn-bg:#fbeecd;
   --bad:#b42318; --bad-bg:#fde3e0; --route:#d92323;
+  --summary-bg:#162235; --summary-text:#ffffff; --summary-dim:#b9c6d8;
+  --summary-line:rgba(255,255,255,.16);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#0d1219; --surface:#161e2a; --surface-2:#1e2939; --text:#e8edf5; --dim:#93a4bc;
     --border:#2b3a50; --accent:#e8322d; --ok:#2fce9f; --ok-bg:#10362a;
     --warn:#f0b95a; --warn-bg:#3d2f10; --bad:#ff8a7a; --bad-bg:#40201c; --route:#ff4b45;
+    --summary-bg:#1e2939; --summary-text:#e8edf5; --summary-dim:#aebdd2;
+    --summary-line:rgba(232,237,245,.16);
   }
 }
 *{box-sizing:border-box}
@@ -36,7 +40,7 @@ body{margin:0;background:var(--bg);color:var(--text);
   font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .num{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
-main{max-width:48rem;margin:0 auto;padding:1rem 1rem 2.5rem}
+main{max-width:48rem;margin:0 auto;padding:.75rem 1rem 2.5rem}
 button{font:inherit;cursor:pointer;color:inherit;background:none;border:none;min-height:2.25rem}
 input,select{font:inherit;color:var(--text)}
 input:not([type=checkbox],[type=radio],[type=range]){min-height:2.5rem}
@@ -44,7 +48,7 @@ a{color:inherit}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:1rem;padding:1rem}
 .btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--border);
   background:var(--surface);border-radius:.75rem;padding:.55rem .8rem;font-weight:600;font-size:.9rem;
-  text-decoration:none;min-height:2.5rem}
+  text-decoration:none;min-height:2.75rem}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 .btn:disabled{opacity:.55;cursor:default}
 .field-label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.04em;
@@ -76,8 +80,8 @@ a{color:inherit}
 .lead strong{color:var(--text)}
 h2{font-size:1.1rem;font-weight:800;margin:0}
 section{margin-top:1.4rem}
-#map{height:340px;width:100%;border-radius:1rem;border:1px solid var(--border);overflow:hidden;z-index:0}
-@media (min-width:640px){#map{height:430px}}
+#map{height:300px;width:100%;border-radius:1rem;border:1px solid var(--border);overflow:hidden;z-index:0}
+@media (min-width:640px){#map{height:400px}}
 .map-note{margin:.4rem 0 0;font-size:.75rem;color:var(--dim)}
 .map-pin{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;
   border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);
@@ -226,13 +230,210 @@ footer a{font-weight:600}
 .rt-leg .t{font-weight:800}
 .rt-leg .d{font-size:.86rem;color:var(--dim);margin-top:.15rem}
 @media (max-width:430px){.rt-legs{grid-template-columns:1fr}}
+/* Riepilogo fisso in alto, vantaggio abbonamento e schede in basso (v2.0) */
+main{padding-bottom:calc(6.25rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.sticky-summary{position:sticky;top:.5rem;z-index:1000;background:var(--summary-bg);
+  color:var(--summary-text);border:1px solid var(--summary-line);border-radius:1rem;
+  padding:.65rem .8rem .75rem;box-shadow:0 12px 32px rgba(0,0,0,.24)}
+.sticky-route{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;
+  font-weight:800;font-size:.92rem;line-height:1.25}
+.sticky-route span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sticky-status{flex-shrink:0;color:var(--summary-dim);font-size:.72rem;font-weight:700;
+  text-align:right}
+.sticky-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;
+  margin-top:.5rem}
+.sticky-metric{min-width:0}
+.sticky-metric+.sticky-metric{border-left:1px solid var(--summary-line);padding-left:.55rem}
+.sticky-k{display:block;color:var(--summary-dim);font-size:.62rem;font-weight:800;
+  letter-spacing:.05em;text-transform:uppercase;line-height:1.2}
+.sticky-v{display:block;font-size:1.12rem;font-weight:800;line-height:1.2;margin-top:.08rem;
+  white-space:nowrap}
+.sticky-s{display:block;color:var(--summary-dim);font-size:.68rem;line-height:1.25;
+  margin-top:.08rem;overflow-wrap:anywhere}
+.sticky-sub{margin-top:.6rem;padding-top:.55rem;border-top:1px solid var(--summary-line)}
+.sticky-sub-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+  font-size:.82rem;font-weight:800}
+.sub-verdicts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem}
+.sub-verdict{display:inline-flex;align-items:center;border-radius:999px;padding:.18rem .55rem;
+  font-size:.72rem;font-weight:800;line-height:1.2;white-space:nowrap;
+  background:rgba(255,255,255,.12);color:var(--summary-text)}
+.sub-verdict.is-good{background:rgba(46,204,143,.22);color:#8df0c2}
+.sub-verdict.is-bad{background:rgba(255,107,94,.22);color:#ffb8ad}
+.sticky-sub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.45rem .6rem;margin-top:.5rem}
+.sticky-sub-grid>div{min-width:0}
+.sticky-sub-v{display:block;font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:.98rem;font-weight:800;line-height:1.2;margin-top:.08rem;white-space:nowrap}
+.sticky-sub-v.pos{color:#8df0c2}.sticky-sub-v.neg{color:#ffb8ad}
+.sub-quota-control{display:flex;align-items:center;gap:.3rem;margin-top:.08rem}
+.sub-quota-control input{width:4.9rem;min-width:0;min-height:2rem;border:1px solid var(--summary-line);
+  border-radius:.5rem;background:rgba(255,255,255,.1);color:var(--summary-text);
+  padding:.25rem .4rem;font-size:.95rem;font-weight:800;outline:none;appearance:textfield}
+.sub-quota-control input::-webkit-outer-spin-button,
+.sub-quota-control input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sub-quota-control input:focus{border-color:#8df0c2}
+.sub-quota-control span{color:var(--summary-dim);font-size:.68rem;font-weight:700;white-space:nowrap}
+.sticky-sub-foot{margin-top:.45rem;color:var(--summary-dim);font-size:.7rem;line-height:1.35}
+.sticky-roundtrip{margin-top:.55rem;padding-top:.5rem;border-top:1px solid var(--summary-line);
+  font-size:.86rem;font-weight:700;line-height:1.35}
+.sticky-roundtrip strong{font-family:"IBM Plex Mono",ui-monospace,monospace}
+#warnings{margin-top:.75rem}
+#warnings:empty{display:none}
+.tab-panels{margin-top:1rem}
+.tab-panel{margin:0;background:var(--surface);border:1px solid var(--border);
+  border-radius:1rem;scroll-margin-top:1rem}
+.tab-panel[hidden]{display:none!important}
+.panel-head{padding:1rem 1rem .15rem}
+.panel-head h2{font-size:1.25rem;line-height:1.2}
+.panel-meta{margin:.25rem 0 0;color:var(--dim);font-size:.86rem;font-weight:600;line-height:1.35}
+.panel-body{display:flex;flex-direction:column;gap:1.1rem;padding:.85rem 1rem 1rem}
+.panel-body section{margin-top:0}
+.panel-body>div:empty{display:none}
+.panel-body>.card,.panel-body>div>.card{background:transparent;border:none;
+  border-radius:0;padding:0}
+.subpanel{min-width:0}
+.subpanel+.subpanel{border-top:1px solid var(--border);padding-top:1.1rem}
+.panel-body h3{font-size:1.02rem;font-weight:800;margin:0;line-height:1.3}
+#summary,.stop-card{scroll-margin-top:16rem}
+.plan-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.plan-actions .btn{flex:1 1 10rem;justify-content:center}
+.goto-export{justify-content:center;width:100%}
+.trip-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem .75rem;
+  margin-top:1rem}
+.trip-times>div{min-width:0}
+.trip-times .text-input{width:100%;min-width:0}
+.trip-leg-label{grid-column:1/-1;margin:.15rem 0 0;font-size:.8rem;font-weight:800;color:var(--dim)}
+.trip-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+#plan-btn{flex:1 1 12rem;justify-content:center;min-height:3.25rem;font-size:1.02rem}
+#reset-stops-btn{flex:1 1 10rem;justify-content:center}
+.extras dl>div,.hypo dl>div,dl.compare>div{min-width:0}
+.extras dt,.hypo dt,dl.compare dt{min-width:0;overflow-wrap:anywhere}
+.extras dd,.hypo dd,dl.compare dd{min-width:0;overflow-wrap:anywhere}
+.tab-bar{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--surface);
+  border-top:1px solid var(--border);box-shadow:0 -10px 28px rgba(0,0,0,.16);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.tab-bar-inner{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;
+  max-width:48rem;margin:0 auto;padding:.45rem .6rem .5rem}
+.tab-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.18rem;
+  min-width:0;min-height:3.65rem;border-radius:.85rem;padding:.4rem .15rem;color:var(--dim);
+  font-size:.76rem;font-weight:750;line-height:1.1}
+.tab-btn svg{width:1.45rem;height:1.45rem;flex-shrink:0}
+.tab-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab-btn[aria-selected=true]{background:var(--surface-2);color:var(--accent);
+  box-shadow:inset 0 0 0 1px var(--border)}
+.tab-btn:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+@media (min-width:760px){
+  .sticky-sub-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .sub-quota-control input{width:4.35rem}
+}
+@media (max-width:430px){
+  main{padding-left:.75rem;padding-right:.75rem}
+  .sticky-summary{top:.35rem;padding:.58rem .68rem .68rem}
+  .sticky-route{font-size:.84rem}
+  #sticky-status{font-size:.64rem;max-width:38%}
+  .sticky-metrics{gap:.4rem}
+  .sticky-metric+.sticky-metric{padding-left:.4rem}
+  .sticky-v{font-size:.98rem}
+  .sticky-s{font-size:.62rem}
+  .sticky-sub-head{font-size:.78rem}
+  .sub-verdict{font-size:.68rem;padding:.16rem .45rem}
+  .sticky-sub-grid{gap:.4rem .45rem}
+  .sticky-sub-v{font-size:.92rem}
+  .sub-quota-control input{width:4.35rem;font-size:.9rem}
+  .panel-head{padding:.9rem .85rem .1rem}
+  .panel-body{padding:.8rem .85rem .95rem}
+  .mode-grid button{padding:.6rem .45rem}
+  .mode-grid .t{font-size:.84rem}
+  .mode-grid .d{font-size:.66rem}
+  .tab-bar-inner{padding-left:.35rem;padding-right:.35rem}
+  .tab-btn{font-size:.72rem;min-height:3.5rem}
+}
+@media (max-width:350px){
+  .sticky-v{font-size:.88rem}
+  .sticky-sub-v{font-size:.86rem}
+  .sticky-k{font-size:.57rem}
+  .tab-btn{font-size:.68rem}
+}
+@media print{
+  main{padding-bottom:1rem}
+  .sticky-summary{position:static;box-shadow:none}
+  .tab-bar{display:none}
+  .tab-panel[hidden]{display:block!important}
+  .tab-panel{break-inside:avoid;margin-bottom:1rem}
+}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
 <body>
 <main>
-  <!-- Partenza e destinazione -->
-  <div>
+  <div id="sticky-summary" class="sticky-summary" aria-label="Riepilogo viaggio sempre visibile">
+    <div class="sticky-route">
+      <span id="sticky-route">Occhiobello → Roma</span>
+      <span id="sticky-status">Calcolo in corso…</span>
+    </div>
+    <div class="sticky-metrics">
+      <div class="sticky-metric">
+        <span class="sticky-k">Arrivo</span>
+        <strong class="sticky-v num" id="sticky-arrival">—</strong>
+        <span class="sticky-s" id="sticky-arrival-sub">in attesa del calcolo</span>
+      </div>
+      <div class="sticky-metric">
+        <span class="sticky-k">Durata</span>
+        <strong class="sticky-v num" id="sticky-duration">—</strong>
+        <span class="sticky-s" id="sticky-duration-sub">guida + soste</span>
+      </div>
+      <div class="sticky-metric">
+        <span class="sticky-k">Soste</span>
+        <strong class="sticky-v num" id="sticky-stops">—</strong>
+        <span class="sticky-s" id="sticky-stops-sub">ricarica</span>
+      </div>
+      <div class="sticky-metric">
+        <span class="sticky-k">Totale</span>
+        <strong class="sticky-v num" id="sticky-total">—</strong>
+        <span class="sticky-s" id="sticky-total-sub">ricariche + pedaggi</span>
+      </div>
+    </div>
+    <div class="sticky-sub" aria-label="Vantaggio abbonamento Tesla">
+      <div class="sticky-sub-head">
+        <span>Abbonamento Tesla</span>
+        <span class="sub-verdicts">
+          <span id="sub-verdict" class="sub-verdict">Andata: da calcolare</span>
+          <span id="sub-verdict-rt" class="sub-verdict" hidden>A+R: da calcolare</span>
+        </span>
+      </div>
+      <div class="sticky-sub-grid">
+        <div><span class="sticky-k">Non membro</span>
+          <strong class="sticky-sub-v" id="sub-nonmember">—</strong></div>
+        <div><span class="sticky-k">Membro</span>
+          <strong class="sticky-sub-v" id="sub-member">—</strong></div>
+        <div><span class="sticky-k">Risparmio lordo</span>
+          <strong class="sticky-sub-v" id="sub-gross">—</strong></div>
+        <div><label class="sticky-k" for="sub-quota">Quota modificabile</label>
+          <span class="sub-quota-control">
+            <input id="sub-quota" class="num" type="number" inputmode="decimal"
+              step="0.01" min="0" max="50" value="11.99"
+              aria-label="Quota mensile abbonamento Tesla in euro, modificabile">
+            <span>€/mese</span>
+          </span></div>
+        <div><span class="sticky-k">Vantaggio netto andata</span>
+          <strong class="sticky-sub-v" id="sub-net">—</strong></div>
+        <div><span class="sticky-k" id="sub-third-label">Pareggio</span>
+          <strong class="sticky-sub-v" id="sub-third">—</strong></div>
+      </div>
+      <div class="sticky-sub-foot" id="sub-detail">kWh Tesla e soglia di pareggio dopo
+        il calcolo · prezzi per fascia modificabili in Costi, non live · nulla viene attivato</div>
+    </div>
+    <div id="sticky-roundtrip" class="sticky-roundtrip" hidden></div>
+  </div>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <p id="plan-error" class="alert alert-bad" role="alert" hidden></p>
+  <div id="warnings"></div>
+
+  <div class="tab-panels">
+    <section class="tab-panel" id="panel-viaggio" data-tab="viaggio" role="tabpanel" aria-labelledby="tab-viaggio">
+      <div class="panel-head"><h2>Viaggio</h2><p class="panel-meta" id="meta-viaggio">Partenza, destinazione e orari</p></div>
+      <div id="section-viaggio" class="panel-body">
+    <!-- Partenza e destinazione -->
     <div style="display:flex;align-items:flex-end;gap:.5rem">
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:.75rem">
         <div class="place-wrap">
@@ -267,6 +468,42 @@ footer a{font-weight:600}
         </button>
       </div>
     </div>
+    <div class="trip-times">
+      <p class="trip-leg-label">Andata</p>
+      <div>
+        <label class="field-label" for="departure-date">Data partenza</label>
+        <input id="departure-date" class="text-input num" type="date"
+               aria-label="Data di partenza andata">
+      </div>
+      <div>
+        <label class="field-label" for="departure-time">Ora partenza</label>
+        <input id="departure-time" class="text-input num" type="time"
+               aria-label="Ora di partenza andata">
+      </div>
+      <p class="trip-leg-label">Ritorno</p>
+      <div>
+        <label class="field-label" for="rt-return-date">Data partenza</label>
+        <input id="rt-return-date" class="text-input num" type="date"
+               aria-label="Data di partenza del ritorno">
+      </div>
+      <div>
+        <label class="field-label" for="rt-return-time">Ora partenza</label>
+        <input id="rt-return-time" class="text-input num" type="time"
+               aria-label="Ora di partenza del ritorno">
+      </div>
+    </div>
+    <p class="muted small" style="margin:.45rem 0 0">Data e ora del ritorno servono al
+      prospetto «Andata e ritorno» e alla pausa sonno sul ritorno.</p>
+    <div class="trip-actions">
+      <button id="plan-btn" type="button" class="btn btn-primary">Pianifica viaggio</button>
+      <button id="reset-stops-btn" type="button" class="btn" hidden>Soste automatiche</button>
+    </div>
+      </div>
+    </section>
+    <section class="tab-panel" id="panel-soste" data-tab="soste" role="tabpanel" aria-labelledby="tab-soste" hidden>
+      <div class="panel-head"><h2>Soste</h2><p class="panel-meta" id="meta-soste">Mappa, ipotesi e ricariche</p></div>
+      <div id="section-soste" class="panel-body">
+
     <div style="margin-top:.85rem">
       <p class="field-label" style="margin:0">Ipotesi di ricarica</p>
       <div class="mode-grid" role="group" aria-label="Ipotesi di ricarica da mostrare in dettaglio">
@@ -286,33 +523,27 @@ footer a{font-weight:600}
       <p class="muted small" style="margin:.4rem 0 0">Le tre ipotesi sono calcolate per lo stesso
         viaggio e confrontate qui sotto: tocca un'ipotesi per vedere soste, mappa e costi in dettaglio.</p>
     </div>
-    <div class="row" style="margin-top:.75rem">
-      <div>
-        <label class="field-label" for="departure-date">Data partenza andata</label>
-        <input id="departure-date" class="text-input num" type="date" aria-label="Data di partenza andata"
-               style="width:auto">
-      </div>
-      <div>
-        <label class="field-label" for="departure-time">Ora partenza andata</label>
-        <input id="departure-time" class="text-input num" type="time" aria-label="Ora di partenza andata"
-               style="width:auto">
-      </div>
-      <button id="plan-btn" type="button" class="btn btn-primary">Pianifica viaggio</button>
-      <button id="reset-stops-btn" type="button" class="btn" hidden>Soste automatiche</button>
-      <span id="plan-actions"></span>
-    </div>
-    <p id="notice" class="notice" role="status" hidden></p>
-    <p id="plan-error" class="alert alert-bad" role="alert" hidden></p>
-  </div>
+    <div id="comparison"></div>
+    <div id="summary"></div>
+  <section id="map-section" aria-label="Mappa del percorso" hidden>
+    <div id="map"></div>
+    <p class="map-note">P = partenza, numeri = soste in ordine (Z = sosta sonno), A = arrivo.
+      Tocca un pin o una sosta per evidenziarla. Mappa © OpenStreetMap contributors.</p>
+  </section>
 
-  <div id="comparison"></div>
-  <div id="summary"></div>
-  <div id="extras"></div>
-  <div id="compare"></div>
-
+    <div id="timeline"></div>
+    <button id="goto-export-btn" type="button" class="btn goto-export">
+      Mappe, copia itinerario, GPX e calendario in Altro ›</button>
+    <div id="corridor"></div>
+    <div id="all-chargers"></div>
+      </div>
+    </section>
+    <section class="tab-panel" id="panel-roundtrip" data-tab="roundtrip" role="tabpanel" aria-labelledby="tab-roundtrip" hidden>
+      <div class="panel-head"><h2>Andata e ritorno</h2><p class="panel-meta" id="meta-roundtrip">Disattivato</p></div>
+      <div id="section-roundtrip" class="panel-body">
   <!-- Andata e ritorno: calcolo indipendente, solo costi e consumi -->
-  <section class="card" id="roundtrip-section" aria-label="Andata e ritorno: costi e consumi">
-    <h2>Andata e ritorno: costi e consumi</h2>
+  <section class="subpanel" id="roundtrip-section" aria-label="Andata e ritorno: costi e consumi">
+    <h3>Prospetto indipendente</h3>
     <p class="muted" style="margin:.4rem 0 0">Calcolo indipendente dal percorso e dalle soste:
       non cambia il piano di andata. Km e pedaggi di sola andata sono precompilati dall'ipotesi
       selezionata quando disponibile, ma puoi modificarli qui senza alterare percorso, soste o
@@ -328,23 +559,12 @@ footer a{font-weight:600}
         <div class="rt-leg">
           <div class="t">Andata</div>
           <div class="d">Partenza <strong class="num" id="rt-outbound-time" style="color:var(--text)"></strong>
-            <span id="rt-outbound-date"></span> · ora andata esistente qui sopra</div>
+            <span id="rt-outbound-date"></span> · ora andata impostata in Viaggio</div>
           <div class="d" id="rt-outbound-arrival"></div>
         </div>
         <div class="rt-leg">
           <div class="t">Ritorno</div>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem">
-            <div>
-              <label class="field-label" for="rt-return-date" style="margin-top:.35rem">Data partenza ritorno</label>
-              <input id="rt-return-date" class="text-input num" type="date"
-                     aria-label="Data di partenza del ritorno" style="width:auto">
-            </div>
-            <div>
-              <label class="field-label" for="rt-return-time" style="margin-top:.35rem">Ora partenza ritorno</label>
-              <input id="rt-return-time" class="text-input num" type="time"
-                     aria-label="Ora di partenza del ritorno" style="width:auto">
-            </div>
-          </div>
+          <div class="d">Partenza <strong class="num" id="rt-return-departure" style="color:var(--text)"></strong> · data e ora impostate in Viaggio</div>
           <div class="d" id="rt-return-arrival"></div>
         </div>
       </div>
@@ -394,189 +614,10 @@ footer a{font-weight:600}
       <div id="rt-result" aria-live="polite"></div>
     </div>
   </section>
-
-  <section id="map-section" aria-label="Mappa del percorso" hidden>
-    <div id="map"></div>
-    <p class="map-note">P = partenza, numeri = soste in ordine (Z = sosta sonno), A = arrivo.
-      Tocca un pin o una sosta per evidenziarla. Mappa © OpenStreetMap contributors.</p>
-  </section>
-
-  <div id="warnings"></div>
-  <div id="timeline"></div>
-
-  <!-- Parametri -->
-  <section class="card" aria-label="Parametri del viaggio">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
-      <h2>Parametri ë-C4 X</h2>
-      <button id="defaults-btn" type="button" class="btn" style="padding:.4rem .65rem">Predefiniti</button>
-    </div>
-    <p class="muted" style="margin:.4rem 0 0">Ogni modifica ricalcola subito soste, tempi e costi.
-      Il consumo prudente di 24 kWh/100 km lascia margine: se arrivi alle soste con più batteria
-      del previsto, sei più tranquillo.</p>
-
-    <div style="margin-top:1rem">
-      <label class="field-label" for="consumption-range" style="text-transform:none;font-size:.8rem">
-        Consumo medio prudente: <span id="consumption-range-val" class="num" style="color:var(--text)"></span>
-      </label>
-      <input id="consumption-range" type="range" min="14" max="32" step="0.5"
-             aria-label="Consumo medio in kilowattora per 100 chilometri">
-      <div class="range-scale num"><span>14 mite</span><span>24 prudente</span><span>32 inverno/autostrada</span></div>
-    </div>
-
-    <div class="param-grid" id="param-grid"></div>
-
-    <div style="margin-top:1.25rem">
-      <p style="margin:0;font-size:.8rem;font-weight:700;color:var(--dim)">
-        Prezzi Supercharger per fascia oraria (€/kWh)</p>
-      <p class="muted small" style="margin:.2rem 0 0">Valori di esempio riferiti per una stazione
-        lungo il percorso, modificabili: non sono prezzi universali né in tempo reale, e cambiano
-        da paese a paese (fuori dall'area euro, converti la tariffa locale in euro). Ogni sosta
-        usa la fascia dell'ora di arrivo stimata; verifica i prezzi veri nell'app Tesla.</p>
-      <div class="bands-head num"><span>Dalle</span><span>Alle</span><span>Membro</span><span>Non membro</span><span></span></div>
-      <div id="bands"></div>
-      <div class="row" style="margin-top:.6rem;align-items:center">
-        <button id="add-band-btn" type="button" class="btn" style="padding:.4rem .65rem">Aggiungi fascia</button>
-        <label class="check" style="align-items:center">
-          <input id="member-sub" type="checkbox" style="margin-top:0">
-          <span style="font-weight:600">Ho l'abbonamento Tesla (usa tariffa membro nei totali)</span>
-        </label>
-      </div>
-    </div>
-
-    <div style="margin-top:1.25rem">
-      <p style="margin:0;font-size:.8rem;font-weight:700;color:var(--dim)">
-        Prezzi colonnine pubbliche (€/kWh)</p>
-      <p class="muted small" style="margin:.2rem 0 0">OpenStreetMap non contiene i prezzi e variano
-        per operatore, app, abbonamento e paese: nessuna tariffa è preimpostata come attuale.
-        Scrivi solo le tariffe che paghi tu. Precedenza: <strong>operatore+paese</strong>,
-        poi operatore, poi paese, infine lo scenario con intervallo minimo–massimo impostato
-        qui sopra. Lascia vuoto per tornare allo scenario.</p>
-      <div id="operator-prices"></div>
-    </div>
-
-    <div style="margin-top:1rem">
-      <p style="margin:0;font-size:.8rem;font-weight:700;color:var(--dim)">Strategia di ricarica</p>
-      <div class="strategy" role="group" aria-label="Strategia di ricarica">
-        <button id="strategy-tranquilla" type="button" aria-pressed="true">
-          <span class="t">Tranquilla</span>
-          <span class="d" id="strategy-tranquilla-desc"></span>
-        </button>
-        <button id="strategy-rapida" type="button" aria-pressed="false">
-          <span class="t">Rapida</span>
-          <span class="d">Carica solo il necessario per la tratta successiva, più un piccolo margine.</span>
-        </button>
-      </div>
-    </div>
-
-    <label class="check" style="margin-top:1rem;background:var(--warn-bg);border-radius:.75rem;padding:.65rem .8rem">
-      <input id="include-tesla-only" type="checkbox">
-      <span><strong>Usa anche stazioni riservate Tesla o da verificare</strong>
-        <span style="display:block;color:var(--dim)">Di default le soste sono solo Supercharger
-        aperti ai veicoli CCS non Tesla. Con questa opzione il pianificatore può scegliere anche
-        le altre: controlla sempre nell'app Tesla che la tua ë-C4 X possa caricare lì.</span></span>
-    </label>
-  </section>
-
-  <!-- Pedaggi, traffico, meteo -->
-  <section class="card" aria-label="Pedaggi, traffico e meteo">
-    <h2>Pedaggi, traffico e meteo</h2>
-    <div style="margin-top:1rem">
-      <p class="subhead">Pedaggi per paese nel costo totale</p>
-      <p class="muted small" style="margin:.2rem 0 0">Stimo i km in ciascun paese dalla geometria
-        del percorso, offline con confini semplificati nel file: nessun nuovo servizio e nessun
-        pedaggio ufficiale. Italia e Francia partono da una stima €/km modificabile, l'Austria da
-        un importo fisso modificabile (vignetta e tratti speciali, non €/km automatico), la
-        Germania auto da zero salvo tua modifica, gli altri paesi da zero/manuale finché non li
-        imposti tu. Sono ipotesi tue da verificare prima di partire. Ricariche, AC a destinazione
-        e pedaggi restano voci separate; il totale viaggio è ricariche + pedaggi.</p>
-      <div id="toll-countries"></div>
-      <div class="field-grid">
-        <div class="param"><label for="toll-manual">Override totale pedaggi manuale (questo viaggio)</label>
-          <div class="inrow"><input id="toll-manual" class="num" type="number" inputmode="decimal"
-            step="0.10" min="0" max="1000" placeholder="stima per paese"
-            aria-label="Totale pedaggi manuale in euro per questo viaggio">
-          <span class="unit">€</span></div>
-          <p class="hint">Se compilato ha precedenza sulla stima per paese. Vale solo per partenza,
-            destinazione e percorso attuali; vuoto = stima per paese.</p></div>
-        <div class="param"><label>Nel totale viaggio</label>
-          <label class="check" style="align-items:center">
-            <input id="toll-include" type="checkbox" style="margin-top:0">
-            <span style="font-weight:600">Includi i pedaggi</span></label>
-          <p class="hint">Senza autostrada la stima per paese è zero, salvo override manuale
-            (per esempio un traforo).</p></div>
-      </div>
-      <p id="toll-note" class="muted small" style="margin:.4rem 0 0"></p>
-    </div>
-
-    <div style="margin-top:1.25rem">
-      <p class="subhead">Scenario traffico (non è traffico live)</p>
-      <p class="muted small" style="margin:.2rem 0 0">Senza una fonte gratuita affidabile e senza
-        chiave non invento traffico in tempo reale: scegli uno scenario e l'app allunga i tempi
-        di guida, sposta gli arrivi alle soste e quindi le fasce prezzo Tesla. Prima di partire
-        controlla il traffico vero nel link Google Maps del piano.</p>
-      <div class="field-grid">
-        <div class="param"><label for="traffic-scenario">Scenario</label>
-          <select id="traffic-scenario" aria-label="Scenario traffico">
-            <option value="nessuno">Nessuno (tempi liberi)</option>
-            <option value="notturno">Notturno (−3%)</option>
-            <option value="normale">Normale (+5%)</option>
-            <option value="punta">Ora di punta (+20%)</option>
-            <option value="esodo">Esodo / festivo (+35%)</option>
-            <option value="personalizzato">Personalizzato</option>
-          </select></div>
-        <div class="param"><label for="traffic-percent">Variazione tempi di guida</label>
-          <div class="inrow"><input id="traffic-percent" class="num" type="number" inputmode="decimal"
-            step="1" min="-20" max="150" aria-label="Variazione percentuale dei tempi di guida">
-          <span class="unit">%</span></div></div>
-        <div class="param"><label for="traffic-minutes">Minuti extra totali</label>
-          <div class="inrow"><input id="traffic-minutes" class="num" type="number" inputmode="numeric"
-            step="5" min="0" max="600" aria-label="Minuti extra totali per traffico">
-          <span class="unit">min</span></div>
-          <p class="hint">Distribuiti sulle tratte in proporzione alla loro durata.</p></div>
-      </div>
-    </div>
-
-    <div style="margin-top:1.25rem">
-      <p class="subhead">Meteo e consumo</p>
-      <p class="muted small" style="margin:.2rem 0 0">In automatico leggo le previsioni gratuite
-        Open-Meteo (senza chiave) in pochi punti del percorso, agli orari stimati, e correggo il
-        consumo base per freddo, pioggia e vento contrario: correzione limitata, mostrata nel
-        riepilogo e disattivabile. Se imposti già un consumo invernale prudente, disattivala o
-        abbassa il consumo base per non contare il freddo due volte. In manuale usi le tue
-        ipotesi; se la previsione non è disponibile e hai compilato il manuale, uso quello.</p>
-      <div class="field-grid">
-        <div class="param"><label for="weather-mode">Modalità meteo</label>
-          <select id="weather-mode" aria-label="Modalità meteo e consumo">
-            <option value="auto">Automatico (Open-Meteo)</option>
-            <option value="manuale">Manuale</option>
-            <option value="off">Disattivato</option>
-          </select></div>
-        <div class="param"><label for="weather-temp">Temperatura manuale</label>
-          <div class="inrow"><input id="weather-temp" class="num" type="number" inputmode="decimal"
-            step="1" min="-30" max="45" placeholder="—" aria-label="Temperatura manuale in gradi">
-          <span class="unit">°C</span></div></div>
-        <div class="param"><label for="weather-wind">Vento contrario manuale</label>
-          <div class="inrow"><input id="weather-wind" class="num" type="number" inputmode="decimal"
-            step="5" min="0" max="120" placeholder="0" aria-label="Vento contrario manuale in chilometri orari">
-          <span class="unit">km/h</span></div></div>
-        <div class="param"><label for="weather-rain">Pioggia manuale</label>
-          <div class="inrow"><input id="weather-rain" class="num" type="number" inputmode="decimal"
-            step="0.5" min="0" max="30" placeholder="0" aria-label="Pioggia manuale in millimetri orari">
-          <span class="unit">mm/h</span></div></div>
-      </div>
-      <p id="weather-note" class="muted small" style="margin:.4rem 0 0"></p>
-    </div>
-  </section>
-
   <!-- Sosta sonno -->
-  <section class="card" aria-label="Sosta sonno">
-    <h2>Sosta sonno</h2>
-    <p class="muted" style="margin:.4rem 0 0">Per i viaggi lunghi: una sosta sonno vicino a una
-      ricarica pianificata, con durata e criterio tuoi. Sposta orari successivi, fasce prezzo
-      Tesla e arrivo (con data). La ricarica durante il sonno può essere nessuna (carichi normale
-      alla sosta e poi dormi), AC fino a 7,4 kW utili in auto, oppure DC alla sosta: in AC/DC
-      sostituisce la ricarica normale di quella sosta, senza doppi conteggi di minuti e kWh, e
-      non supera la ricarica massima consigliata impostata nei parametri.</p>
+  <section class="subpanel" aria-label="Sosta sonno">
+    <h3>Sosta sonno</h3>
+    <p class="muted" style="margin:.4rem 0 0">Scegli tratta e durata: la pausa si appoggia a una sosta ricarica. Ricarica nessuna, AC o DC, senza doppi conteggi e senza superare la ricarica massima consigliata.</p>
     <label class="check" style="margin-top:.75rem;align-items:center">
       <input id="sleep-enabled" type="checkbox" style="margin-top:0">
       <span style="font-weight:700">Pianifica una sosta sonno</span>
@@ -592,7 +633,7 @@ footer a{font-weight:600}
           suggerire «Tratta notturna: valuta pausa sonno», senza attivarla da sola.
           Ritorno/Entrambe si applicano al riepilogo quando attivi «Calcola andata e ritorno».</p></div>
     </div>
-    <div class="field-grid">
+    <div class="field-grid" id="sleep-details" hidden>
       <div class="param"><label for="sleep-hours">Durata sonno</label>
         <div class="inrow"><input id="sleep-hours" class="num" type="number" inputmode="decimal"
           step="0.5" min="0.5" max="16" aria-label="Durata della sosta sonno in ore">
@@ -651,9 +692,206 @@ footer a{font-weight:600}
     <p id="sleep-note" class="muted small" style="margin:.4rem 0 0"></p>
   </section>
 
+      </div>
+    </section>
+    <section class="tab-panel" id="panel-costi" data-tab="costi" role="tabpanel" aria-labelledby="tab-costi" hidden>
+      <div class="panel-head"><h2>Costi</h2><p class="panel-meta" id="meta-costi">Ricariche, pedaggi e tariffe</p></div>
+      <div id="section-costi" class="panel-body">
+    <div id="extras"></div>
+    <div id="compare"></div>
+    <section class="subpanel" aria-label="Pedaggi">
+      <h3>Pedaggi</h3>
+    <div style="margin-top:1rem">
+      <p class="subhead">Pedaggi per paese nel costo totale</p>
+      <p class="muted small" style="margin:.2rem 0 0">Stimo i km in ciascun paese dalla geometria
+        del percorso, offline con confini semplificati nel file: nessun nuovo servizio e nessun
+        pedaggio ufficiale. Italia e Francia partono da una stima €/km modificabile, l'Austria da
+        un importo fisso modificabile (vignetta e tratti speciali, non €/km automatico), la
+        Germania auto da zero salvo tua modifica, gli altri paesi da zero/manuale finché non li
+        imposti tu. Sono ipotesi tue da verificare prima di partire. Ricariche, AC a destinazione
+        e pedaggi restano voci separate; il totale viaggio è ricariche + pedaggi.</p>
+      <div id="toll-countries"></div>
+      <div class="field-grid">
+        <div class="param"><label for="toll-manual">Override totale pedaggi manuale (questo viaggio)</label>
+          <div class="inrow"><input id="toll-manual" class="num" type="number" inputmode="decimal"
+            step="0.10" min="0" max="1000" placeholder="stima per paese"
+            aria-label="Totale pedaggi manuale in euro per questo viaggio">
+          <span class="unit">€</span></div>
+          <p class="hint">Se compilato ha precedenza sulla stima per paese. Vale solo per partenza,
+            destinazione e percorso attuali; vuoto = stima per paese.</p></div>
+        <div class="param"><label>Nel totale viaggio</label>
+          <label class="check" style="align-items:center">
+            <input id="toll-include" type="checkbox" style="margin-top:0">
+            <span style="font-weight:600">Includi i pedaggi</span></label>
+          <p class="hint">Senza autostrada la stima per paese è zero, salvo override manuale
+            (per esempio un traforo).</p></div>
+      </div>
+      <p id="toll-note" class="muted small" style="margin:.4rem 0 0"></p>
+    </div>
+
+    </section>
+    <section class="subpanel" aria-label="Tariffe Supercharger Tesla">
+      <h3>Tariffe Tesla</h3>
+    <div style="margin-top:1.25rem">
+      <p style="margin:0;font-size:.8rem;font-weight:700;color:var(--dim)">
+        Prezzi Supercharger per fascia oraria (€/kWh)</p>
+      <p class="muted small" style="margin:.2rem 0 0">Valori di esempio riferiti per una stazione
+        lungo il percorso, modificabili: non sono prezzi universali né in tempo reale, e cambiano
+        da paese a paese (fuori dall'area euro, converti la tariffa locale in euro). Ogni sosta
+        usa la fascia dell'ora di arrivo stimata; verifica i prezzi veri nell'app Tesla.</p>
+      <div class="bands-head num"><span>Dalle</span><span>Alle</span><span>Membro</span><span>Non membro</span><span></span></div>
+      <div id="bands"></div>
+      <div class="row" style="margin-top:.6rem;align-items:center">
+        <button id="add-band-btn" type="button" class="btn" style="padding:.4rem .65rem">Aggiungi fascia</button>
+        <label class="check" style="align-items:center">
+          <input id="member-sub" type="checkbox" style="margin-top:0">
+          <span style="font-weight:600">Ho l'abbonamento Tesla (usa tariffa membro nei totali)</span>
+        </label>
+      </div>
+    </div>
+
+    </section>
+    <section class="subpanel" aria-label="Scenario prezzi pubbliche">
+      <h3>Scenario prezzi pubbliche</h3>
+      <p class="muted small" style="margin:.4rem 0 0">Prezzo scenario e intervallo per le
+        colonnine pubbliche senza tariffa tua. La quota mensile dell'abbonamento Tesla si
+        modifica nel riepilogo sempre visibile in alto.</p>
+      <div class="param-grid" id="cost-param-grid"></div>
+    </section>
+    <section class="subpanel" aria-label="Tariffe tue per operatore e paese">
+      <h3>Tariffe tue per operatore e paese</h3>
+    <div style="margin-top:1.25rem">
+      <p style="margin:0;font-size:.8rem;font-weight:700;color:var(--dim)">
+        Prezzi colonnine pubbliche (€/kWh)</p>
+      <p class="muted small" style="margin:.2rem 0 0">OpenStreetMap non contiene i prezzi e variano
+        per operatore, app, abbonamento e paese: nessuna tariffa è preimpostata come attuale.
+        Scrivi solo le tariffe che paghi tu. Precedenza: <strong>operatore+paese</strong>,
+        poi operatore, poi paese, infine lo scenario con intervallo minimo–massimo impostato
+        qui sopra. Lascia vuoto per tornare allo scenario.</p>
+      <div id="operator-prices"></div>
+    </div>
+
+    </section>
+      </div>
+    </section>
+    <section class="tab-panel" id="panel-impostazioni" data-tab="impostazioni" role="tabpanel" aria-labelledby="tab-impostazioni" hidden>
+      <div class="panel-head"><h2>Altro</h2><p class="panel-meta" id="meta-impostazioni">Impostazioni, backup ed export</p></div>
+      <div id="section-impostazioni" class="panel-body">
+  <section class="subpanel" aria-label="Esporta il piano">
+    <h3>Esporta il piano</h3>
+    <p class="muted small" style="margin:.4rem 0 .75rem">Tappe in Google Maps, itinerario
+      da copiare, traccia GPX e calendario dell'andata pianificata.</p>
+    <div id="plan-actions" class="plan-actions"></div>
+  </section>
+  <!-- Parametri -->
+  <section class="subpanel" aria-label="Parametri del viaggio">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+      <h3>Parametri ë-C4 X</h3>
+      <button id="defaults-btn" type="button" class="btn" style="padding:.4rem .65rem">Predefiniti</button>
+    </div>
+    <p class="muted" style="margin:.4rem 0 0">Ogni modifica ricalcola subito soste, tempi e costi.
+      Il consumo prudente di 24 kWh/100 km lascia margine: se arrivi alle soste con più batteria
+      del previsto, sei più tranquillo.</p>
+
+    <div style="margin-top:1rem">
+      <label class="field-label" for="consumption-range" style="text-transform:none;font-size:.8rem">
+        Consumo medio prudente: <span id="consumption-range-val" class="num" style="color:var(--text)"></span>
+      </label>
+      <input id="consumption-range" type="range" min="14" max="32" step="0.5"
+             aria-label="Consumo medio in kilowattora per 100 chilometri">
+      <div class="range-scale num"><span>14 mite</span><span>24 prudente</span><span>32 inverno/autostrada</span></div>
+    </div>
+
+    <div class="param-grid" id="param-grid"></div>
+
+    <div style="margin-top:1rem">
+      <p style="margin:0;font-size:.8rem;font-weight:700;color:var(--dim)">Strategia di ricarica</p>
+      <div class="strategy" role="group" aria-label="Strategia di ricarica">
+        <button id="strategy-tranquilla" type="button" aria-pressed="true">
+          <span class="t">Tranquilla</span>
+          <span class="d" id="strategy-tranquilla-desc"></span>
+        </button>
+        <button id="strategy-rapida" type="button" aria-pressed="false">
+          <span class="t">Rapida</span>
+          <span class="d">Carica solo il necessario per la tratta successiva, più un piccolo margine.</span>
+        </button>
+      </div>
+    </div>
+
+    <label class="check" style="margin-top:1rem;background:var(--warn-bg);border-radius:.75rem;padding:.65rem .8rem">
+      <input id="include-tesla-only" type="checkbox">
+      <span><strong>Usa anche stazioni riservate Tesla o da verificare</strong>
+        <span style="display:block;color:var(--dim)">Di default le soste sono solo Supercharger
+        aperti ai veicoli CCS non Tesla. Con questa opzione il pianificatore può scegliere anche
+        le altre: controlla sempre nell'app Tesla che la tua ë-C4 X possa caricare lì.</span></span>
+    </label>
+  </section>
+
+    <section class="subpanel" aria-label="Traffico e meteo">
+      <h3>Traffico e meteo</h3>
+    <div style="margin-top:1.25rem">
+      <p class="subhead">Scenario traffico (non è traffico live)</p>
+      <p class="muted small" style="margin:.2rem 0 0">Senza una fonte gratuita affidabile e senza
+        chiave non invento traffico in tempo reale: scegli uno scenario e l'app allunga i tempi
+        di guida, sposta gli arrivi alle soste e quindi le fasce prezzo Tesla. Prima di partire
+        controlla il traffico vero nel link Google Maps del piano.</p>
+      <div class="field-grid">
+        <div class="param"><label for="traffic-scenario">Scenario</label>
+          <select id="traffic-scenario" aria-label="Scenario traffico">
+            <option value="nessuno">Nessuno (tempi liberi)</option>
+            <option value="notturno">Notturno (−3%)</option>
+            <option value="normale">Normale (+5%)</option>
+            <option value="punta">Ora di punta (+20%)</option>
+            <option value="esodo">Esodo / festivo (+35%)</option>
+            <option value="personalizzato">Personalizzato</option>
+          </select></div>
+        <div class="param"><label for="traffic-percent">Variazione tempi di guida</label>
+          <div class="inrow"><input id="traffic-percent" class="num" type="number" inputmode="decimal"
+            step="1" min="-20" max="150" aria-label="Variazione percentuale dei tempi di guida">
+          <span class="unit">%</span></div></div>
+        <div class="param"><label for="traffic-minutes">Minuti extra totali</label>
+          <div class="inrow"><input id="traffic-minutes" class="num" type="number" inputmode="numeric"
+            step="5" min="0" max="600" aria-label="Minuti extra totali per traffico">
+          <span class="unit">min</span></div>
+          <p class="hint">Distribuiti sulle tratte in proporzione alla loro durata.</p></div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.25rem">
+      <p class="subhead">Meteo e consumo</p>
+      <p class="muted small" style="margin:.2rem 0 0">In automatico leggo le previsioni gratuite
+        Open-Meteo (senza chiave) in pochi punti del percorso, agli orari stimati, e correggo il
+        consumo base per freddo, pioggia e vento contrario: correzione limitata, mostrata nel
+        riepilogo e disattivabile. Se imposti già un consumo invernale prudente, disattivala o
+        abbassa il consumo base per non contare il freddo due volte. In manuale usi le tue
+        ipotesi; se la previsione non è disponibile e hai compilato il manuale, uso quello.</p>
+      <div class="field-grid">
+        <div class="param"><label for="weather-mode">Modalità meteo</label>
+          <select id="weather-mode" aria-label="Modalità meteo e consumo">
+            <option value="auto">Automatico (Open-Meteo)</option>
+            <option value="manuale">Manuale</option>
+            <option value="off">Disattivato</option>
+          </select></div>
+        <div class="param"><label for="weather-temp">Temperatura manuale</label>
+          <div class="inrow"><input id="weather-temp" class="num" type="number" inputmode="decimal"
+            step="1" min="-30" max="45" placeholder="—" aria-label="Temperatura manuale in gradi">
+          <span class="unit">°C</span></div></div>
+        <div class="param"><label for="weather-wind">Vento contrario manuale</label>
+          <div class="inrow"><input id="weather-wind" class="num" type="number" inputmode="decimal"
+            step="5" min="0" max="120" placeholder="0" aria-label="Vento contrario manuale in chilometri orari">
+          <span class="unit">km/h</span></div></div>
+        <div class="param"><label for="weather-rain">Pioggia manuale</label>
+          <div class="inrow"><input id="weather-rain" class="num" type="number" inputmode="decimal"
+            step="0.5" min="0" max="30" placeholder="0" aria-label="Pioggia manuale in millimetri orari">
+          <span class="unit">mm/h</span></div></div>
+      </div>
+      <p id="weather-note" class="muted small" style="margin:.4rem 0 0"></p>
+    </div>
+
+    </section>
   <!-- AC a destinazione -->
-  <section class="card" aria-label="Ricarica AC a destinazione">
-    <h2>Ricarica AC a destinazione</h2>
+  <section class="subpanel" aria-label="Ricarica AC a destinazione">
+    <h3>Ricarica AC a destinazione</h3>
     <p class="muted" style="margin:.4rem 0 0">Se a destinazione puoi caricare in AC durante la sosta
       (hotel, casa, parcheggio), l'app può farti arrivare più basso — mai sotto il minimo alle
       soste che hai scelto — e recuperare lì, invece di fare un top-up DC prima dell'arrivo.
@@ -690,8 +928,8 @@ footer a{font-weight:600}
   </section>
 
   <!-- Calibrazione curva -->
-  <section class="card" aria-label="Calibrazione della curva di ricarica">
-    <h2>Calibrazione dalle tue ricariche reali</h2>
+  <section class="subpanel" aria-label="Calibrazione della curva di ricarica">
+    <h3>Calibrazione dalle tue ricariche reali</h3>
     <p class="muted" style="margin:.4rem 0 0">Registra le ricariche vere della tua ë-C4 X: l'app
       confronta i minuti reali con la curva predefinita e, con almeno due sessioni DC, corregge
       i tempi stimati per fascia di batteria. Nessuna sessione è precompilata: contano solo i
@@ -741,11 +979,9 @@ footer a{font-weight:600}
     <div id="cal-list"></div>
   </section>
 
-  <div id="corridor"></div>
-
   <!-- Viaggi salvati -->
-  <section class="card" aria-label="Viaggi salvati">
-    <h2>Viaggi salvati</h2>
+  <section class="subpanel" aria-label="Viaggi salvati">
+    <h3>Viaggi salvati</h3>
     <div style="display:flex;gap:.5rem;margin-top:.75rem">
       <input id="save-name" class="text-input" type="text" aria-label="Nome del viaggio da salvare"
              style="flex:1;min-width:0;font-weight:400">
@@ -763,12 +999,10 @@ footer a{font-weight:600}
       serve per ritrovarli su un altro telefono o dopo aver cambiato file.</p>
   </section>
 
-  <div id="all-chargers"></div>
-
   <!-- Dati e ipotesi -->
-  <footer class="card" style="margin-top:1.4rem;color:var(--dim);font-size:.9rem">
+  <footer class="subpanel" style="color:var(--dim);font-size:.9rem">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem">
-      <h2 style="color:var(--text);font-size:1rem">Dati e ipotesi</h2>
+      <h3 style="color:var(--text)">Dati e ipotesi</h3>
       <button id="refresh-btn" type="button" class="btn" style="padding:.4rem .65rem;color:var(--text)">
         Aggiorna dati</button>
     </div>
@@ -839,14 +1073,88 @@ footer a{font-weight:600}
         La pausa sonno può essere solo andata, solo ritorno o entrambe: solo ritorno non entra
         nel piano di andata e viene conteggiata sulla tratta speculare del riepilogo.</li>
     </ul>
-    <p class="small" style="margin:.75rem 0 0">Versione standalone 1.8 · 1 gennaio 2027 ·
+    <p class="small" style="margin:.75rem 0 0">Versione standalone 2.0 · 1 gennaio 2027 ·
       file unico da caricare su GitHub Pages come <span class="num">index.html</span></p>
   </footer>
+      </div>
+    </section>
+  </div>
 </main>
+<nav class="tab-bar" aria-label="Navigazione principale">
+  <div class="tab-bar-inner" role="tablist" aria-label="Schede del pianificatore">
+    <button id="tab-viaggio" class="tab-btn" type="button" role="tab"
+      data-tab-target="viaggio" aria-selected="true" aria-controls="panel-viaggio" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/>
+        <path d="M8.4 19H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h.6"/></svg>
+      <span>Viaggio</span></button>
+    <button id="tab-soste" class="tab-btn" type="button" role="tab"
+      data-tab-target="soste" aria-selected="false" aria-controls="panel-soste" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0V8Z"/><path d="M12 16v5"/></svg>
+      <span>Soste</span></button>
+    <button id="tab-roundtrip" class="tab-btn" type="button" role="tab"
+      data-tab-target="roundtrip" aria-selected="false" aria-controls="panel-roundtrip"
+      tabindex="-1" aria-label="Andata e ritorno">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg>
+      <span>A/R</span></button>
+    <button id="tab-costi" class="tab-btn" type="button" role="tab"
+      data-tab-target="costi" aria-selected="false" aria-controls="panel-costi" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21V3Z"/><path d="M10 8h4M10 12h4"/></svg>
+      <span>Costi</span></button>
+    <button id="tab-impostazioni" class="tab-btn" type="button" role="tab"
+      data-tab-target="impostazioni" aria-selected="false" aria-controls="panel-impostazioni"
+      tabindex="-1" aria-label="Altro: impostazioni, backup ed export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/>
+        <circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+      <span>Altro</span></button>
+  </div>
+</nav>
+<script>
+(function () {
+  // Scheda attiva ricordata; migrazione dallo stato sezioni v1.9.
+  try {
+    var keys = ["viaggio", "soste", "roundtrip", "costi", "impostazioni"];
+    var active = null;
+    var rawTab = window.localStorage.getItem("scx_active_tab_v1");
+    if (rawTab) {
+      try { active = JSON.parse(rawTab); } catch (e) { active = rawTab; }
+    }
+    if (keys.indexOf(active) < 0) {
+      var saved = JSON.parse(window.localStorage.getItem("scx_sections_v1") || "null") || {};
+      var open = keys.filter(function (k) { return saved[k] === true; });
+      active = open.length === 1 ? open[0]
+        : open.indexOf("viaggio") >= 0 ? "viaggio"
+        : open[0] || "viaggio";
+    }
+    keys.forEach(function (key) {
+      var panel = document.getElementById("panel-" + key);
+      var tab = document.getElementById("tab-" + key);
+      if (panel) panel.hidden = key !== active;
+      if (tab) {
+        tab.setAttribute("aria-selected", key === active ? "true" : "false");
+        tab.tabIndex = key === active ? 0 : -1;
+      }
+    });
+    document.body.setAttribute("data-active-tab", active);
+  } catch (e) { /* predefinito: Viaggio */ }
+})();
+</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-// Pianificatore Supercharger ë-C4 X — versione standalone (file unico).
+// Pianificatore Supercharger ë-C4 X — versione standalone 2.0 (file unico).
+// Interfaccia a schede fisse in basso (Viaggio, Soste, A/R, Costi, Altro)
+// con riepilogo e vantaggio abbonamento Tesla sempre visibili in alto;
+// calcoli e impostazioni invariati.
 // Fonti pubbliche, senza chiavi, lette dal browser:
 // - supercharge.info: Supercharger in tutta Europa e flag di accesso ai non-Tesla.
 //   Nessun prezzo e nessuna disponibilità live: prezzi = parametri tuoi,
@@ -874,6 +1182,8 @@ var LS_TRIPS = "scx_trips_v1";
 var LS_CHARGERS = "scx_chargers_v2"; // v2 = tutta Europa (la v1 era solo Italia)
 var LS_CALIBRATION = "scx_calibration_v1";
 var LS_WEATHER = "scx_weather_v1";
+var LS_SECTIONS = "scx_sections_v1"; // legacy v1.9, solo migrazione/compatibilità
+var LS_ACTIVE_TAB = "scx_active_tab_v1";
 
 var DEFAULT_SETTINGS = {
   origin: { label: "Occhiobello", detail: "Occhiobello, Rovigo, Veneto, 45030, Italia",
@@ -1026,7 +1336,8 @@ function saveJson(key, value) {
   } catch (e) {
     // Memoria piena o bloccata (es. navigazione privata): dillo una volta,
     // invece di far credere che impostazioni e viaggi siano salvati.
-    if (!saveWarned && key !== LS_CHARGERS && key !== LS_PUBLIC && key !== LS_WEATHER) {
+    if (!saveWarned && key !== LS_CHARGERS && key !== LS_PUBLIC &&
+        key !== LS_WEATHER && key !== LS_SECTIONS && key !== LS_ACTIVE_TAB) {
       saveWarned = true;
       showNotice("Attenzione: questo browser non sta salvando impostazioni e " +
         "viaggi (memoria piena o bloccata). Usa il backup JSON per non perderli.");
@@ -1268,6 +1579,7 @@ savedTrips = savedTrips.filter(function (t) {
   return t && typeof t.name === "string" && validSettings(t.settings);
 }).slice(0, 30);
 var plan = null;
+var planErrorText = "";
 var comparison = null; // {plans, errors, publicMeta, loading} tre ipotesi
 var selectedStop = null;
 var openAlternatives = {};
@@ -1282,6 +1594,99 @@ var chargerMeta = null;
 function persistSettings() { saveJson(LS_SETTINGS, settings); }
 function persistTrips() { saveJson(LS_TRIPS, savedTrips); }
 function persistCalibration() { saveJson(LS_CALIBRATION, calibrationSessions); }
+
+// --- Schede in basso: scheda attiva ricordata in questo browser --------------
+var TAB_KEYS = ["viaggio", "soste", "roundtrip", "costi", "impostazioni"];
+var SECTION_KEYS = TAB_KEYS; // compatibilità con backup/debug v1.9
+function normalizeActiveTab(raw, legacy) {
+  if (TAB_KEYS.indexOf(raw) >= 0) return raw;
+  if (legacy && typeof legacy === "object") {
+    var open = TAB_KEYS.filter(function (key) { return legacy[key] === true; });
+    if (open.length === 1) return open[0];
+    if (open.indexOf("viaggio") >= 0) return "viaggio";
+    if (open.length) return open[0];
+  }
+  return "viaggio";
+}
+function normalizeSectionState(raw) {
+  var active = normalizeActiveTab(null, raw);
+  var out = {};
+  TAB_KEYS.forEach(function (key) { out[key] = key === active; });
+  return out;
+}
+var activeTab = normalizeActiveTab(loadJson(LS_ACTIVE_TAB), loadJson(LS_SECTIONS));
+var sectionState = normalizeSectionState(
+  TAB_KEYS.reduce(function (acc, key) { acc[key] = key === activeTab; return acc; }, {}));
+var tabScrollPositions = {};
+function persistActiveTab() {
+  sectionState = {};
+  TAB_KEYS.forEach(function (key) { sectionState[key] = key === activeTab; });
+  saveJson(LS_ACTIVE_TAB, activeTab);
+  saveJson(LS_SECTIONS, sectionState); // downgrade v1.9: apre la stessa scheda
+}
+function applyActiveTab() {
+  TAB_KEYS.forEach(function (key) {
+    var panel = $("panel-" + key), tab = $("tab-" + key);
+    var selected = key === activeTab;
+    if (panel) panel.hidden = !selected;
+    if (tab) {
+      tab.setAttribute("aria-selected", selected ? "true" : "false");
+      tab.tabIndex = selected ? 0 : -1;
+    }
+  });
+  document.body.setAttribute("data-active-tab", activeTab);
+}
+function applySectionState() { applyActiveTab(); }
+function switchTab(key, options) {
+  if (TAB_KEYS.indexOf(key) < 0) return;
+  options = options || {};
+  if (key === activeTab) {
+    if (!options.keepScroll) window.scrollTo({ top: 0, behavior: "auto" });
+    return;
+  }
+  tabScrollPositions[activeTab] = window.scrollY || 0;
+  activeTab = key;
+  persistActiveTab();
+  applyActiveTab();
+  window.scrollTo({ top: options.keepScroll ? (window.scrollY || 0)
+    : (tabScrollPositions[key] || 0), behavior: "auto" });
+  if (key === "soste" && plan) {
+    // Leaflet misura il contenitore: ridisegna ora che Soste è visibile.
+    window.requestAnimationFrame(function () { updateMap(); });
+  }
+  if (options.focusTab) {
+    var tab = $("tab-" + key);
+    if (tab) tab.focus();
+  }
+}
+function setSectionOpen(key, open, save) {
+  // Compatibilità: aprire una sezione v1.9 = mostrare la sua scheda.
+  if (open) switchTab(key);
+}
+function wireTabs() {
+  applyActiveTab();
+  TAB_KEYS.forEach(function (key, index) {
+    var tab = $("tab-" + key);
+    if (!tab) return;
+    tab.addEventListener("click", function () { switchTab(key); });
+    tab.addEventListener("keydown", function (e) {
+      var next = null;
+      if (e.key === "ArrowRight") next = TAB_KEYS[(index + 1) % TAB_KEYS.length];
+      else if (e.key === "ArrowLeft") {
+        next = TAB_KEYS[(index - 1 + TAB_KEYS.length) % TAB_KEYS.length];
+      } else if (e.key === "Home") next = TAB_KEYS[0];
+      else if (e.key === "End") next = TAB_KEYS[TAB_KEYS.length - 1];
+      if (next) {
+        e.preventDefault();
+        switchTab(next, { focusTab: true });
+      }
+    });
+  });
+  var gotoExport = $("goto-export-btn");
+  if (gotoExport) {
+    gotoExport.addEventListener("click", function () { switchTab("impostazioni"); });
+  }
+}
 
 // --- Rete -------------------------------------------------------------------
 function fetchJson(url, timeoutMs) {
@@ -4107,7 +4512,7 @@ function sleepLegNote(p, params) {
   }
   if (params.sleepLeg === "entrambe") {
     return "Pausa sonno andata e ritorno: " + duration +
-      " per tratta. Quella di andata è nel piano qui sotto; la seconda, " +
+      " per tratta. Quella di andata è nel piano di andata; la seconda, " +
       "speculare nel ritorno, è conteggiata nel riepilogo andata e ritorno " +
       "se attivo e non è un waypoint/evento GPX/calendario dell'andata.";
   }
@@ -4420,8 +4825,10 @@ function showNotice(text) {
 }
 function showError(text) {
   var el = $("plan-error");
-  el.textContent = text || "";
-  el.hidden = !text;
+  planErrorText = text || "";
+  el.textContent = planErrorText;
+  el.hidden = !planErrorText;
+  renderChromeSummary();
 }
 
 // --- Rendering del piano ------------------------------------------------------
@@ -4450,8 +4857,19 @@ function renderRoundTrip() {
   if (!section || !settings.roundTrip) return;
   var values = roundTripValues();
   var params = settings.params;
+  renderChromeSummary();
   $("rt-enabled").checked = values.enabled;
   $("rt-body").hidden = !values.enabled;
+  if (document.activeElement !== $("rt-return-date")) {
+    $("rt-return-date").value = values.returnDepartureDate;
+  }
+  if (document.activeElement !== $("rt-return-time")) {
+    $("rt-return-time").value = values.returnDepartureTime;
+  }
+  $("rt-return-departure").textContent =
+    (values.returnDepartureDate
+      ? fmtDateShort(values.returnDepartureDate) + " " : "") +
+    values.returnDepartureTime;
   var offNote = $("rt-off-note");
   if (!values.enabled) {
     offNote.textContent = params.sleepLeg === "ritorno" ||
@@ -4460,7 +4878,7 @@ function renderRoundTrip() {
         SLEEP_LEG_LABEL[params.sleepLeg] + "» resta salvata e si applica al ritorno " +
         "quando attivi «Calcola andata e ritorno»."
       : "Spunta «Calcola andata e ritorno» per vedere totale, costi e consumi " +
-        "delle due tratte. Il piano di andata qui sopra non viene modificato.";
+        "delle due tratte. Il piano di andata non viene modificato.";
     offNote.hidden = false;
     return;
   }
@@ -4762,6 +5180,210 @@ function renderRoundTrip() {
         : "") + "</p>";
 }
 
+// --- Riepilogo sempre visibile, abbonamento Tesla e mini-riepiloghi schede ----
+function fmtDurationCompact(minutes) {
+  var m = Math.max(0, Math.round(minutes || 0));
+  if (m < 60) return m + " min";
+  return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+}
+function fmtSignedEur(n) {
+  var value = Number(n) || 0;
+  return (value > 0 ? "+" : value < 0 ? "−" : "") + fmtEur(Math.abs(value));
+}
+function subscriptionVerdict(net, gross, teslaKwh) {
+  if (!(teslaKwh > 0) || !(gross > 0)) return "Non conviene";
+  return net >= 0 ? "Conviene" : "Non conviene";
+}
+function fmtDateCompact(dateStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || "")) return "";
+  var parts = dateStr.split("-").map(Number);
+  return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString("it-IT", {
+    day: "numeric", month: "short" });
+}
+function roundTripSummary() {
+  var values = roundTripValues();
+  if (!values.enabled) return { enabled: false, values: values, ready: false };
+  if (values.oneWayKm == null || values.oneWayToll == null) {
+    return { enabled: true, values: values, ready: false };
+  }
+  var calc = calculateRoundTrip({
+    oneWayKm: values.oneWayKm, extraKm: values.extraKm,
+    consumptionKwh100: values.consumptionKwh100,
+    batteryKwh: values.batteryKwh, startSoc: values.startSoc,
+    homeArrivalSoc: values.homeArrivalSoc, homePrice: values.homePrice,
+    publicPrice: values.publicPrice, oneWayToll: values.oneWayToll,
+    sleep: roundTripSleepEstimate(values)
+  });
+  return { enabled: true, values: values, ready: true, calc: calc };
+}
+function renderChromeSummary() {
+  if (!$("sticky-summary") || !settings || !settings.params) return;
+  var params = settings.params;
+  var rt = roundTripSummary();
+  var modeShort = { tesla: "Solo Tesla", misto: "Misto",
+                    pubbliche: "Solo pubbliche" };
+  function setText(id, value) {
+    var el = $(id);
+    if (el) el.textContent = value;
+  }
+
+  setText("sticky-route", (plan ? plan.origin.label : settings.origin.label) +
+    " → " + (plan ? plan.destination.label : settings.destination.label));
+  setText("sticky-status", planning || planPending ? "Ricalcolo…" :
+    plan ? (modeShort[plan.mode || params.chargerMode] || "Ipotesi") + " · " +
+      (plan.routeMode === "senza-autostrada" ? "senza autostrada" : "con autostrada") +
+      (planErrorText ? " · ⚠" : "")
+      : planErrorText ? "Calcolo non riuscito" : "Calcolo in corso…");
+
+  if (plan) {
+    setText("sticky-arrival", plan.arrivalClock || "—");
+    setText("sticky-arrival-sub",
+      (plan.arrivalDate && plan.arrivalDate !== plan.departureDate
+        ? fmtDateCompact(plan.arrivalDate) + " · " : "") +
+      fmtSoc(plan.finalSoc) + " batteria");
+    setText("sticky-duration", fmtDurationCompact(plan.totalMinutes));
+    setText("sticky-duration-sub", "guida " + fmtDurationCompact(plan.driveMinutes));
+    setText("sticky-stops", String(plan.stops.length));
+    setText("sticky-stops-sub", (modeShort[plan.mode || params.chargerMode] || "ricarica") +
+      (plan.sleep ? " · sonno" : ""));
+    setText("sticky-total",
+      fmtEur(plan.grandTotal != null ? plan.grandTotal : plan.totalCost));
+    setText("sticky-total-sub", plan.grandHigh > plan.grandLow + 0.01
+      ? "intervallo " + fmtEur(plan.grandLow) + "–" + fmtEur(plan.grandHigh)
+      : "ricariche + pedaggi");
+  } else {
+    setText("sticky-arrival", "—");
+    setText("sticky-arrival-sub", "in attesa del calcolo");
+    setText("sticky-duration", "—");
+    setText("sticky-duration-sub", "guida + soste");
+    setText("sticky-stops", "—");
+    setText("sticky-stops-sub", modeShort[params.chargerMode] || "ricarica");
+    setText("sticky-total", "—");
+    setText("sticky-total-sub", "ricariche + pedaggi");
+  }
+
+  // Vantaggio abbonamento Tesla: stessi numeri del dettaglio in Costi.
+  // member/nonMember includono anche le pubbliche (uguali nei due casi);
+  // il risparmio lordo è solo la differenza sulle ricariche Tesla.
+  var quotaInput = $("sub-quota");
+  if (quotaInput && document.activeElement !== quotaInput) {
+    quotaInput.value = params.subscriptionMonthly;
+  }
+  function setVerdict(id, label, net, gross, teslaKwh, visible) {
+    var el = $(id);
+    if (!el) return;
+    el.hidden = !visible;
+    if (!visible) return;
+    var verdict = plan ? subscriptionVerdict(net, gross, teslaKwh) : "Da calcolare";
+    el.textContent = label + ": " + verdict.toLowerCase();
+    el.className = "sub-verdict" + (!plan ? ""
+      : verdict === "Conviene" ? " is-good" : " is-bad");
+  }
+  if (plan) {
+    var netRoundTrip = r2(plan.grossSaving * 2 - params.subscriptionMonthly);
+    setText("sub-nonmember", fmtEur(plan.nonMemberCost));
+    setText("sub-member", fmtEur(plan.memberCost));
+    setText("sub-gross", fmtSignedEur(plan.grossSaving));
+    setText("sub-net", fmtSignedEur(plan.netSaving));
+    var grossEl = $("sub-gross"), netEl = $("sub-net"), thirdEl = $("sub-third");
+    if (grossEl) grossEl.className = "sticky-sub-v" +
+      (plan.grossSaving > 0 ? " pos" : plan.grossSaving < 0 ? " neg" : "");
+    if (netEl) netEl.className = "sticky-sub-v" +
+      (plan.netSaving > 0 ? " pos" : plan.netSaving < 0 ? " neg" : "");
+    if (rt.enabled) {
+      setText("sub-third-label", "Vantaggio netto A+R");
+      setText("sub-third", fmtSignedEur(netRoundTrip));
+      if (thirdEl) thirdEl.className = "sticky-sub-v" +
+        (netRoundTrip > 0 ? " pos" : netRoundTrip < 0 ? " neg" : "");
+    } else {
+      setText("sub-third-label", "Pareggio");
+      setText("sub-third", plan.breakEvenKwh != null
+        ? fmt(plan.breakEvenKwh) + " kWh/mese" : "nessuno");
+      if (thirdEl) thirdEl.className = "sticky-sub-v";
+    }
+    setVerdict("sub-verdict", "Andata", plan.netSaving, plan.grossSaving,
+      plan.teslaKwh, true);
+    setVerdict("sub-verdict-rt", "A+R", netRoundTrip, plan.grossSaving * 2,
+      plan.teslaKwh * 2, rt.enabled);
+    setText("sub-detail",
+      fmt(plan.teslaKwh, 1) + " kWh Tesla in andata · pareggio " +
+      (plan.breakEvenKwh != null ? fmt(plan.breakEvenKwh) + " kWh/mese"
+        : "nessuno con questi prezzi") +
+      (rt.enabled ? " · A+R con ritorno speculare" : "") +
+      " · totale viaggio con tariffa " +
+      (params.memberSubscription ? "membro" : "non membro") +
+      " · prezzi per fascia modificabili in Costi, non live · nulla viene attivato");
+  } else {
+    ["sub-nonmember", "sub-member", "sub-gross", "sub-net", "sub-third"]
+      .forEach(function (id) { setText(id, "—"); });
+    setText("sub-third-label", rt.enabled ? "Vantaggio netto A+R" : "Pareggio");
+    setVerdict("sub-verdict", "Andata", 0, 0, 0, true);
+    setVerdict("sub-verdict-rt", "A+R", 0, 0, 0, rt.enabled);
+    setText("sub-detail", "kWh Tesla e soglia di pareggio dopo il calcolo · " +
+      "prezzi per fascia modificabili in Costi, non live · nulla viene attivato");
+  }
+
+  var rtBox = $("sticky-roundtrip");
+  if (rtBox) {
+    rtBox.hidden = !rt.enabled;
+    if (rt.enabled && rt.ready) {
+      rtBox.innerHTML = "Andata + ritorno <strong>" + fmtEur(rt.calc.totalCost) +
+        "</strong> · " + fmtKm(rt.calc.totalKm) + " · " +
+        fmt(rt.calc.consumedKwh, 1) + " kWh · ritorno " +
+        esc((rt.values.returnDepartureDate
+          ? fmtDateCompact(rt.values.returnDepartureDate) + " " : "") +
+          rt.values.returnDepartureTime);
+    } else if (rt.enabled) {
+      rtBox.textContent = "Andata + ritorno attivo · totale dopo il calcolo del viaggio";
+    } else {
+      rtBox.textContent = "";
+    }
+  }
+
+  var departureDate = params.departureDate ||
+    effectiveDeparture(params).dateStr;
+  setText("meta-viaggio",
+    "Andata " + fmtDateCompact(departureDate) + " " + params.departureTime +
+    " · ritorno " + (rt.values.returnDepartureDate
+      ? fmtDateCompact(rt.values.returnDepartureDate) + " " : "") +
+    rt.values.returnDepartureTime + " · " +
+    (params.routeMode === "senza-autostrada" ? "senza autostrada" : "con autostrada"));
+
+  setText("meta-soste", plan
+    ? plan.stops.length + (plan.stops.length === 1 ? " sosta" : " soste") +
+      " · arrivo " + fmtSoc(plan.finalSoc) + " alle " + plan.arrivalClock +
+      " · " + (modeShort[plan.mode || params.chargerMode] || "ipotesi") +
+      (params.sleepEnabled
+        ? " · sonno " + SLEEP_LEG_LABEL[params.sleepLeg || "andata"].toLowerCase()
+        : "") +
+      (plan.warnings && plan.warnings.length
+        ? " · ⚠ " + plan.warnings.length +
+          (plan.warnings.length === 1 ? " avviso" : " avvisi") : "")
+    : "Mappa, tre ipotesi e soste ricarica");
+
+  setText("meta-roundtrip", !rt.enabled
+    ? "Disattivato · ritorno " + rt.values.returnDepartureTime
+    : rt.ready
+      ? "Totale " + fmtEur(rt.calc.totalCost) + " · " + fmtKm(rt.calc.totalKm) +
+        " · " + fmt(rt.calc.consumedKwh, 1) + " kWh"
+      : "Attivo · totale dopo il calcolo");
+
+  setText("meta-costi", plan
+    ? "Totale " + fmtEur(plan.grandTotal != null ? plan.grandTotal : plan.totalCost) +
+      " · ricariche " + fmtEur(plan.totalCost) +
+      " · pedaggi " + fmtEur(plan.tollCost || 0)
+    : "Ricariche, pedaggi per paese e tariffe");
+
+  var weatherLabel = params.weatherMode === "auto" ? "meteo automatico"
+    : params.weatherMode === "manuale" ? "meteo manuale" : "meteo disattivato";
+  setText("meta-impostazioni",
+    fmt(params.consumptionKwh100, 1) + " kWh/100 km · minimo " + params.minSoc +
+    "% · arrivo " + params.arrivalSoc + "% · " + weatherLabel +
+    (params.trafficScenario && params.trafficScenario !== "nessuno"
+      ? " · traffico " + (TRAFFIC_LABEL[params.trafficScenario] || params.trafficScenario)
+      : ""));
+}
+
 // --- Confronto delle tre ipotesi ---------------------------------------------
 function renderComparison() {
   var box = $("comparison");
@@ -4860,7 +5482,7 @@ function renderComparison() {
       "verifica accesso, potenza e tariffa nell'app dell'operatore.</p>";
   }
   box.innerHTML = '<section aria-label="Confronto ipotesi di ricarica">' +
-    "<h2>Tre ipotesi a confronto</h2>" +
+    "<h3>Tre ipotesi a confronto</h3>" +
     '<div class="compare-grid">' + cards + "</div>" +
     (reco ? '<p class="reco">' + esc(reco.text) + "</p>" : "") +
     publicNote + "</section>";
@@ -4879,12 +5501,10 @@ function selectChargerMode(mode) {
     plan = comparison.plans[mode];
     showError("");
     renderPlan();
-    var summary = $("summary");
-    if (summary) summary.scrollIntoView({ behavior: "smooth", block: "start" });
   } else if (comparison && comparison.errors[mode]) {
     renderComparison();
     showError(comparison.errors[mode] +
-      (plan ? " Il dettaglio qui sotto resta l'ultima ipotesi calcolata." : ""));
+      (plan ? " Il dettaglio in Soste resta l'ultima ipotesi calcolata." : ""));
   } else {
     schedulePlan(true);
   }
@@ -5169,7 +5789,7 @@ function renderTripExtras() {
       esc(sleepCompareState.error) + "</p>";
   }
   box.innerHTML = '<section class="card extras" aria-label="Costo totale e condizioni">' +
-    "<h2>Costo totale e condizioni</h2><dl class=\"num\">" + rows + "</dl>" +
+    "<h3>Costo totale e condizioni</h3><dl class=\"num\">" + rows + "</dl>" +
     '<div class="row" style="margin-top:.75rem;align-items:center">' +
     '<button id="alt-route-btn" type="button" class="btn"' +
     (altRouteState.loading ? " disabled" : "") + ">" +
@@ -5346,6 +5966,8 @@ function renderSleepControls() {
         : "");
     select.value = chosen;
   }
+  var sleepDetails = $("sleep-details");
+  if (sleepDetails) sleepDetails.hidden = !settings.params.sleepEnabled;
   var legSelect = $("sleep-leg");
   if (legSelect && document.activeElement !== legSelect) {
     legSelect.value = settings.params.sleepLeg || "andata";
@@ -5499,7 +6121,8 @@ function renderCalibration() {
 function renderSummary() {
   var box = $("summary"), cmp = $("compare"), act = $("plan-actions");
   if (!plan) {
-    box.innerHTML = ""; cmp.innerHTML = ""; act.innerHTML = "";
+    box.innerHTML = ""; cmp.innerHTML = "";
+    act.innerHTML = '<p class="muted small" style="margin:0">Disponibili dopo il calcolo del viaggio.</p>';
     if ($("extras")) $("extras").innerHTML = "";
     return;
   }
@@ -5528,30 +6151,8 @@ function renderSummary() {
   });
 
   box.innerHTML =
-    '<div class="summary">' +
-      '<div class="box"><div class="k">Tempo totale</div>' +
-        '<div class="v num">' + fmtDuration(plan.totalMinutes) + "</div>" +
-        '<div class="s">guida ' + fmtDuration(plan.driveMinutes) + " · soste " +
-          fmtDuration(plan.chargeMinutes + plan.extraMinutes +
-            (plan.sleepExtraMinutes || 0)) +
-          (plan.sleep ? " · sonno " + fmtDuration(plan.sleep.minutes) : "") +
-          "</div></div>" +
-      '<div class="box"><div class="k">Distanza</div>' +
-        '<div class="v num">' + fmtKm(plan.totalKm) + "</div>" +
-        '<div class="s">' + (plan.stops.length === 0
-          ? "nessuna sosta necessaria"
-          : plan.stops.length + (plan.stops.length === 1 ? " sosta" : " soste") +
-            (plan.mode === "tesla" ? " Supercharger"
-              : plan.mode === "pubbliche" ? " pubbliche" : " miste")) + "</div></div>" +
-      '<div class="box"><div class="k">Totale viaggio</div>' +
-        '<div class="v num">' + fmtEur(plan.grandTotal != null ? plan.grandTotal : plan.totalCost) + "</div>" +
-        '<div class="s num">ricariche ' + fmtEur(plan.totalCost) +
-          " + pedaggi " + fmtEur(plan.tollCost || 0) +
-          (plan.grandHigh > plan.grandLow + 0.01
-            ? " · intervallo " + fmtEur(plan.grandLow) + "–" + fmtEur(plan.grandHigh)
-            : "") + "</div></div>" +
-    "</div>" +
-    '<p class="lead">Arrivo a <strong>' + esc(plan.destination.label) +
+    '<p class="lead"><strong class="num">' + fmtKm(plan.totalKm) +
+      '</strong> · Arrivo a <strong>' + esc(plan.destination.label) +
       '</strong> con circa il <strong class="num">' + fmtSoc(plan.finalSoc) +
       "</strong> di batteria, partendo " +
       (plan.departureDate ? esc(fmtDateShort(plan.departureDate)) + " " : "") +
@@ -5597,8 +6198,8 @@ function renderSummary() {
   }
   cmp.innerHTML =
     '<section class="card" aria-label="Confronto abbonamento Tesla membro e non membro">' +
-    "<h2>Abbonamento Tesla: conviene?</h2>" +
-    '<p class="muted" style="margin:.4rem 0 0">Con i prezzi per fascia impostati nei parametri ' +
+    "<h3>Dettaglio abbonamento Tesla</h3>" +
+    '<p class="muted" style="margin:.4rem 0 0">Con i prezzi per fascia impostati in Costi ' +
       "(esempio modificabile, da verificare nell'app Tesla) e " + fmt(plan.teslaKwh, 1) +
       " kWh Tesla in questo viaggio" +
       (plan.publicKwh > 0
@@ -5770,7 +6371,7 @@ function renderTimeline() {
   var box = $("timeline");
   if (!plan) { box.innerHTML = ""; return; }
   var params = settings.params;
-  var html = '<section aria-label="Tappe del viaggio"><h2>Tappe</h2>' +
+  var html = '<section aria-label="Tappe del viaggio"><h3>Tappe</h3>' +
     '<div style="margin-top:.75rem">' +
     '<div class="endpoint"><div class="k">Partenza</div>' +
       '<div class="name">' + esc(plan.origin.label) + "</div>" +
@@ -5914,7 +6515,7 @@ function renderAllChargers() {
     var chargers = (chargerCache && chargerCache.chargers) || [];
     if (chargers.length === 0) {
       html += '<p class="muted" style="margin:.75rem 0 0">Elenco non ancora scaricato: ' +
-        "usa «Aggiorna dati» qui sotto.</p>";
+        "usa «Aggiorna dati» in Altro, alla voce Dati e ipotesi.</p>";
     } else {
       var q = allFilter.trim().toLowerCase();
       var filtered = chargers
@@ -6027,6 +6628,7 @@ function renderSavedTrips() {
       persistSettings();
       syncInputs();
       showNotice("Viaggio «" + trip.name + "» caricato.");
+      switchTab("viaggio");
       schedulePlan(true);
     });
   });
@@ -6058,6 +6660,7 @@ function renderPlan() {
   renderSavedTrips();
   $("reset-stops-btn").hidden =
     settings.forcedStopIds.length === 0 && settings.excludedStopIds.length === 0;
+  renderChromeSummary();
   updateMap();
 }
 
@@ -6085,6 +6688,11 @@ function updateMap() {
   var section = $("map-section");
   if (!plan) { section.hidden = true; return; }
   section.hidden = false;
+  if ($("panel-soste") && $("panel-soste").hidden) {
+    // Leaflet non può misurare un contenitore nascosto: switchTab()
+    // richiama updateMap() appena l'utente apre la scheda Soste.
+    return;
+  }
   if (typeof L === "undefined") {
     $("map").innerHTML = '<p class="muted" style="padding:1rem">Mappa non disponibile: ' +
       "l'elenco delle soste qui sotto contiene tutte le informazioni del percorso.</p>";
@@ -6191,20 +6799,26 @@ function copyItinerary() {
 }
 
 // --- Pianificazione con debounce ---------------------------------------------
-var planTimer = null, planSeq = 0, planning = false;
+var planTimer = null, planSeq = 0, planning = false, planPending = false;
 function schedulePlan(immediate) {
   clearTimeout(planTimer);
   if (settings.params.minSoc >= settings.params.maxChargeSoc) {
+    planPending = false;
+    renderChromeSummary();
     showError("La percentuale minima alle soste deve essere più bassa della ricarica massima consigliata.");
     return;
   }
   showError("");
+  planPending = true;
+  renderChromeSummary();
   planTimer = setTimeout(runPlan, immediate ? 60 : 550);
 }
 async function runPlan() {
   var seq = ++planSeq;
   var btn = $("plan-btn");
   planning = true;
+  planPending = false;
+  renderChromeSummary();
   btn.disabled = true;
   btn.textContent = "Pianifico…";
   comparison = { plans: {}, errors: {}, publicMeta: null, loading: true,
@@ -6226,7 +6840,7 @@ async function runPlan() {
     if (isFinal) {
       if (result.errors[mode] && mode !== "tesla") {
         showError(result.errors[mode] +
-          (plan ? " Il dettaglio qui sotto è l'ipotesi solo Tesla." : ""));
+          (plan ? " Il dettaglio in Soste è l'ipotesi solo Tesla." : ""));
       } else {
         showError("");
       }
@@ -6244,12 +6858,13 @@ async function runPlan() {
     if (seq !== planSeq) return;
     showError((err && err.message ? err.message
       : "Pianificazione non riuscita. Controlla la connessione e riprova.") +
-      (plan ? " Il piano qui sotto è l'ultimo calcolato con successo." : ""));
+      (plan ? " Il piano mostrato è l'ultimo calcolato con successo." : ""));
   } finally {
     if (seq === planSeq) {
       planning = false;
       btn.disabled = false;
       btn.textContent = "Pianifica viaggio";
+      renderChromeSummary();
     }
   }
 }
@@ -6286,8 +6901,6 @@ function syncDerivedLabels() {
 var PARAM_FIELDS = [
   { key: "consumptionKwh100", label: "Consumo", unit: "kWh/100 km", step: "0.1" },
   { key: "batteryKwh", label: "Batteria utilizzabile", unit: "kWh", step: "0.1" },
-  { key: "subscriptionMonthly", label: "Abbonamento Tesla membro", unit: "€/mese", step: "0.01",
-    hint: "Usato nel confronto membro/non membro." },
   { key: "startSoc", label: "Batteria alla partenza", unit: "%", step: "1", round: true },
   { key: "minSoc", label: "Minimo alle soste", unit: "%", step: "1", round: true,
     hint: "Non pianificare arrivi sotto questa soglia." },
@@ -6306,14 +6919,21 @@ PARAM_FIELDS.forEach(function (f) {
   f.max = PARAM_RANGES[f.key][1];
 });
 function buildParamFields() {
-  $("param-grid").innerHTML = PARAM_FIELDS.map(function (f) {
+  var costKeys = ["publicPrice", "publicPriceLow", "publicPriceHigh"];
+  function fieldHtml(f) {
     return '<div class="param"><label for="param-' + f.key + '">' + esc(f.label) + "</label>" +
       '<div class="inrow"><input id="param-' + f.key + '" class="num" type="number" ' +
         'inputmode="decimal" step="' + f.step + '" min="' + f.min + '" max="' + f.max +
         '" aria-label="' + esc(f.label) + '">' +
         '<span class="unit">' + esc(f.unit) + "</span></div>" +
       (f.hint ? '<p class="hint">' + esc(f.hint) + "</p>" : "") + "</div>";
-  }).join("");
+  }
+  $("param-grid").innerHTML = PARAM_FIELDS.filter(function (f) {
+    return costKeys.indexOf(f.key) < 0;
+  }).map(fieldHtml).join("");
+  $("cost-param-grid").innerHTML = PARAM_FIELDS.filter(function (f) {
+    return costKeys.indexOf(f.key) >= 0;
+  }).map(fieldHtml).join("");
   PARAM_FIELDS.forEach(function (f) {
     $("param-" + f.key).addEventListener("input", function (e) {
       var raw = e.target.value;
@@ -6322,6 +6942,9 @@ function buildParamFields() {
       var patch = {};
       patch[f.key] = clamp(f.round ? Math.round(value) : value, f.min, f.max);
       if (f.key === "consumptionKwh100") $("consumption-range").value = patch[f.key];
+      if (f.key === "subscriptionMonthly" && $("sub-quota")) {
+        $("sub-quota").value = patch[f.key];
+      }
       updateParams(patch);
     });
     // A fine modifica riallinea il campo al valore effettivamente usato
@@ -6480,6 +7103,8 @@ function syncInputs() {
   $("departure-time").value = settings.params.departureTime;
   $("departure-date").value = settings.params.departureDate ||
     effectiveDeparture(settings.params).dateStr;
+  $("rt-return-date").value = settings.roundTrip.returnDepartureDate || "";
+  $("rt-return-time").value = settings.roundTrip.returnDepartureTime || "09:00";
   $("toll-manual").value =
     settings.params.tollManualTotal != null &&
     settings.params.tollManualRoute === routeKeyFor(settings.origin,
@@ -6526,6 +7151,7 @@ function syncInputs() {
     $("param-" + f.key).value = settings.params[f.key];
   });
   $("member-sub").checked = settings.params.memberSubscription;
+  if ($("sub-quota")) $("sub-quota").value = settings.params.subscriptionMonthly;
   $("include-tesla-only").checked = settings.params.includeTeslaOnly;
   renderBands();
   syncDerivedLabels();
@@ -6539,6 +7165,7 @@ function syncInputs() {
 
 // --- Collegamenti controlli -----------------------------------------------------
 function wireControls() {
+  wireTabs();
   $("swap-btn").addEventListener("click", function () {
     var tmp = settings.origin;
     settings.origin = settings.destination;
@@ -6782,7 +7409,24 @@ function wireControls() {
     showNotice("Calibrazione azzerata: torno alla curva predefinita.");
     schedulePlan(false);
   });
-  $("plan-btn").addEventListener("click", function () { schedulePlan(true); });
+  $("plan-btn").addEventListener("click", function () {
+    switchTab("soste");
+    schedulePlan(true);
+  });
+  var quotaInput = $("sub-quota");
+  if (quotaInput) {
+    quotaInput.addEventListener("input", function (e) {
+      var value = Number(String(e.target.value).replace(",", "."));
+      if (!isFinite(value) || String(e.target.value).trim() === "") return;
+      value = clamp(value, 0, 50);
+      var paramInput = $("param-subscriptionMonthly");
+      if (paramInput) paramInput.value = value;
+      updateParams({ subscriptionMonthly: value });
+    });
+    quotaInput.addEventListener("change", function (e) {
+      e.target.value = settings.params.subscriptionMonthly;
+    });
+  }
   $("reset-stops-btn").addEventListener("click", function () {
     settings.forcedStopIds = [];
     settings.excludedStopIds = [];
@@ -6885,10 +7529,12 @@ function wireControls() {
   });
   $("backup-export-btn").addEventListener("click", function () {
     var backup = {
-      app: "pianificatore-supercharger-e-c4-x", version: 3,
+      app: "pianificatore-supercharger-e-c4-x", version: 4,
       exportedAt: new Date().toISOString(),
       settings: settings, savedTrips: savedTrips,
-      calibrationSessions: calibrationSessions
+      calibrationSessions: calibrationSessions,
+      activeTab: activeTab,
+      sectionState: clone(sectionState)
     };
     var blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
@@ -6924,6 +7570,12 @@ function wireControls() {
       if (Array.isArray(data.calibrationSessions)) {
         calibrationSessions = normalizeCalibrationSessions(data.calibrationSessions);
         persistCalibration();
+      }
+      if (TAB_KEYS.indexOf(data.activeTab) >= 0 ||
+          (data.sectionState && typeof data.sectionState === "object")) {
+        activeTab = normalizeActiveTab(data.activeTab, data.sectionState);
+        persistActiveTab();
+        applyActiveTab();
       }
       persistSettings();
       persistTrips();
@@ -6966,8 +7618,18 @@ window.SCX = {
   isNightClock: isNightClock,
   validChargerList: validChargerList,
   accessDataSuspect: accessDataSuspect,
+  normalizeSectionState: normalizeSectionState,
+  normalizeActiveTab: normalizeActiveTab,
+  switchTab: switchTab,
+  setSectionOpen: setSectionOpen,
+  subscriptionVerdict: subscriptionVerdict,
+  renderChromeSummary: renderChromeSummary,
+  roundTripSummary: roundTripSummary,
   getState: function () {
-    return { settings: settings, plan: plan, comparison: comparison };
+    return { settings: settings, plan: plan, comparison: comparison,
+             activeTab: activeTab, sectionState: clone(sectionState),
+             planning: planning,
+             planPending: planPending };
   }
 };
 
